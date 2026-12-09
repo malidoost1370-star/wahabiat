@@ -1,0 +1,39 @@
+/* ۱. تعریف حرکت محو شدن (برای تیتر) */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ۲. تعریف حرکت بالا آمدن (برای کارت‌ها) */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ۳. اعمال افکت به تیتر */
+.main-title {
+    animation: fadeIn 2s ease-in-out forwards;
+}
+
+.subtitle {
+    animation: fadeIn 2s ease-in-out forwards;
+    animation-delay: 0.5s; 
+    opacity: 0; /* در ابتدا مخفی باشد */
+}
+
+/* ۴. اعمال افکت به کارت‌ها (در ابتدا مخفی هستند تا انیمیشن اجرا بشه) */
+.option-card {
+    opacity: 0; 
+    animation: slideUp 1s ease-out forwards;
+}
+
+/* ۵. ایجاد تاخیر پله‌ای (کارت اول، بعد دومی، بعد سومی) */
+.option-card:nth-of-type(1) { animation-delay: 1s; }   /* یک ثانیه بعد از باز شدن سایت */
+.option-card:nth-of-type(2) { animation-delay: 1.5s; } /* یک و نیم ثانیه بعد */
+.option-card:nth-of-type(3) { animation-delay: 2s; }   /* دو ثانیه بعد */
