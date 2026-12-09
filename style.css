@@ -1,0 +1,73 @@
+:root {
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --ink: #16242b;
+  --muted: #5b6b73;
+  --line: #d5dde1;
+  --accent: #0e5a62;
+  --accent-soft: #e2f0f1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12191d;
+    --surface: #1b262c;
+    --ink: #e8eef0;
+    --muted: #9fb0b8;
+    --line: #2e3d45;
+    --accent: #6cc3cb;
+    --accent-soft: #1f3a3e;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.9;
+}
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 24px 18px 60px; }
+header.site { padding: 36px 0 12px; }
+header.site h1 { margin: 0 0 6px; font-size: 1.9rem; }
+header.site p { margin: 0; color: var(--muted); }
+.back { display: inline-block; margin-bottom: 14px; text-decoration: none; }
+
+/* صفحه اصلی */
+.levels { display: grid; gap: 14px; margin-top: 28px; }
+.level {
+  display: block; padding: 22px 24px; text-decoration: none; color: inherit;
+  background: var(--surface); border: 1px solid var(--line);
+  border-right: 6px solid var(--accent); border-radius: 8px;
+}
+.level h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.level p { margin: 0; color: var(--muted); }
+.level.soon { opacity: .6; border-right-color: var(--line); pointer-events: none; }
+a.level:hover { background: var(--accent-soft); }
+
+/* بخش نخبگان */
+.tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
+.tools input, .tools select {
+  font: inherit; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--surface); color: var(--ink);
+}
+.tools input { flex: 1 1 240px; }
+.list { display: grid; gap: 14px; }
+.item {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 18px 20px;
+}
+.item h3 { margin: 0 0 2px; font-size: 1.1rem; }
+.item .meta { color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+.item p { margin: 0 0 10px; }
+.tag {
+  display: inline-block; background: var(--accent-soft); color: var(--accent);
+  padding: 0 10px; border-radius: 99px; font-size: .85rem; margin-left: 6px;
+}
+.btn {
+  display: inline-block; padding: 4px 16px; border: 1px solid var(--accent);
+  border-radius: 6px; text-decoration: none; font-size: .95rem;
+}
+.btn:hover { background: var(--accent); color: var(--bg); }
+.empty { color: var(--muted); padding: 24px 0; }

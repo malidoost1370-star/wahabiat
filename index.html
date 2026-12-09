@@ -1,33 +1,35 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <title>اولین وب‌اپ من</title>
-    <style>
-        body {
-            font-family: Tahoma, sans-serif;
-            background-color: #f0f8ff;
-            text-align: center;
-            padding-top: 50px;
-        }
-        h1 { color: #333; }
-        button {
-            padding: 10px 20px;
-            font-size: 16px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نقد وهابیت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="wrap">
+    <header class="site">
+      <h1>نقد وهابیت</h1>
+      <p>بخش مناسب خود را انتخاب کنید.</p>
+    </header>
 
-    <h1>سلام دنیا! این اولین وب‌اپ منه 🌍</h1>
-    <p>من تونستم از گیت‌هاب یک سایت بسازم.</p>
-    
-    <button onclick="alert('آفرین به تو! کلیک کار می‌کنه!')">روی من کلیک کن</button>
-
+    <main class="levels">
+      <a class="level" href="elite.html">
+        <h2>نخبگان</h2>
+        <p>کتاب‌ها و مقالات علمی برای پژوهشگران دانشگاهی و حوزوی</p>
+      </a>
+      <div class="level soon">
+        <h2>جوانان (به‌زودی)</h2>
+        <p>عکس‌نوشته‌های کوتاه و گویا</p>
+      </div>
+      <div class="level soon">
+        <h2>نوجوانان (به‌زودی)</h2>
+        <p>بازی گفت‌وگوی خلبان</p>
+      </div>
+    </main>
+  </div>
 </body>
 </html>
