@@ -1,27 +1,17 @@
 :root {
-  --bg: #f4f6f7;
-  --surface: #ffffff;
-  --ink: #16242b;
-  --muted: #5b6b73;
-  --line: #d5dde1;
-  --accent: #0e5a62;
-  --accent-soft: #e2f0f1;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12191d;
-    --surface: #1b262c;
-    --ink: #e8eef0;
-    --muted: #9fb0b8;
-    --line: #2e3d45;
-    --accent: #6cc3cb;
-    --accent-soft: #1f3a3e;
-  }
+  color-scheme: dark;
+  --bg: #070707;
+  --surface: #131313;
+  --ink: #efece6;
+  --muted: #9d9a93;
+  --line: #2b2b2b;
+  --accent: #c9a24b;
+  --accent-soft: #241e0f;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "Noto Naskh Arabic", "Noto Kufi Arabic", Tahoma, serif;
+  font-family: "Noto Naskh Arabic", Tahoma, serif;
   font-size: 1.08rem;
   background: var(--bg);
   color: var(--ink);
@@ -33,14 +23,15 @@ a { color: var(--accent); }
 header.site { padding: 36px 0 12px; }
 header.site h1 {
   margin: 0 0 6px;
-  font-family: "Lalezar", "Noto Kufi Arabic", Tahoma, sans-serif;
-  font-weight: 400;
-  font-size: clamp(2.6rem, 8vw, 4.2rem);
-  line-height: 1.5;
-  color: var(--accent);
+  font-family: "Noto Naskh Arabic", Tahoma, serif;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 7vw, 3.8rem);
+  line-height: 1.6;
+  color: var(--ink);
 }
-h2, h3, .btn, .tag, .tools select {
+h2, h3, .level, .btn, .tag, .tools select {
   font-family: "Noto Kufi Arabic", Tahoma, sans-serif;
+  font-weight: 500;
 }
 header.site p { margin: 0; color: var(--muted); }
 .back { display: inline-block; margin-bottom: 14px; text-decoration: none; }
@@ -52,7 +43,7 @@ header.site p { margin: 0; color: var(--muted); }
   background: var(--surface); border: 1px solid var(--line);
   border-right: 6px solid var(--accent); border-radius: 8px;
 }
-.level h2 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 700; }
+.level h2 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 500; }
 .level p { margin: 0; color: var(--muted); }
 .level.soon { opacity: .6; border-right-color: var(--line); pointer-events: none; }
 a.level:hover { background: var(--accent-soft); }
@@ -69,7 +60,7 @@ a.level:hover { background: var(--accent-soft); }
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; padding: 18px 20px;
 }
-.item h3 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 700; }
+.item h3 { margin: 0 0 2px; font-size: 1.1rem; font-weight: 500; }
 .item .meta { color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
 .item p { margin: 0 0 10px; }
 .tag {
@@ -83,35 +74,47 @@ a.level:hover { background: var(--accent-soft); }
 .btn:hover { background: var(--accent); color: var(--bg); }
 .empty { color: var(--muted); padding: 24px 0; }
 
-/* افکت ورود صفحه اصلی: اول تیتر، بعد گزینه‌ها پله‌پله */
+/* افکت ورود صفحه اصلی (سرعت متوسط، حدود ۳ ثانیه) */
+@keyframes titleReveal {
+  from { opacity: 0; filter: blur(14px); transform: scale(1.06); }
+  to   { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+@keyframes drawLine {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-@keyframes stepIn {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes slideFromRight {
+  from { opacity: 0; transform: translateX(70px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
-.home header.site h1 {
-  animation: fadeIn 1.4s ease-out both;
+
+.rule {
+  height: 3px; width: 120px; margin: 14px 0 12px;
+  background: var(--accent); border-radius: 3px;
+  transform-origin: right center;
 }
-.home header.site p {
-  animation: fadeIn 1s ease-out 1s both;
-}
+.home header.site h1 { animation: titleReveal 1.3s cubic-bezier(.2,.7,.2,1) backwards; }
+.home .rule          { animation: drawLine .8s ease-out 1s backwards; }
+.home header.site p  { animation: fadeIn .9s ease-out 1.3s backwards; }
 .home .level {
-  animation: stepIn .7s ease-out both;
+  animation: slideFromRight .9s cubic-bezier(.2,.8,.2,1) backwards;
+  transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
 }
-@keyframes stepInSoon {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: .6; transform: translateY(0); }
+.home .level:nth-child(1) { animation-delay: 1.7s; }
+.home .level:nth-child(2) { animation-delay: 2.05s; }
+.home .level:nth-child(3) { animation-delay: 2.4s; }
+
+/* افکت لمس با ماوس */
+a.level:hover {
+  transform: translateX(-8px);
+  box-shadow: 0 8px 22px rgba(201, 162, 75, .22);
 }
-.home .level.soon { animation-name: stepInSoon; }
-.home .level:nth-child(1) { animation-delay: 1.8s; }
-.home .level:nth-child(2) { animation-delay: 2.3s; }
-.home .level:nth-child(3) { animation-delay: 2.8s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .home header.site h1,
-  .home header.site p,
-  .home .level { animation: none; }
+  .home header.site h1, .home .rule, .home header.site p, .home .level { animation: none; }
+  a.level:hover { transform: none; }
 }
