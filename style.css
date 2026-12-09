@@ -4,8 +4,8 @@
   font-weight: 400; font-display: swap;
 }
 @font-face {
-  font-family: "Noto Naskh Arabic";
-  src: url("noto-naskh-arabic-arabic-700-normal.woff2") format("woff2");
+  font-family: "Amiri";
+  src: url("amiri-arabic-700-normal.woff2") format("woff2");
   font-weight: 700; font-display: swap;
 }
 @font-face {
@@ -38,9 +38,9 @@ a { color: var(--accent); }
 header.site { padding: 36px 0 12px; }
 header.site h1 {
   margin: 0 0 6px;
-  font-family: "Noto Naskh Arabic", Tahoma, serif;
+  font-family: "Amiri", "Noto Naskh Arabic", Tahoma, serif;
   font-weight: 700;
-  font-size: clamp(2.4rem, 7vw, 3.8rem);
+  font-size: clamp(2.8rem, 8vw, 4.6rem);
   line-height: 1.6;
   color: var(--ink);
 }
