@@ -1,3 +1,18 @@
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("noto-naskh-arabic-arabic-400-normal.woff2") format("woff2");
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("noto-naskh-arabic-arabic-700-normal.woff2") format("woff2");
+  font-weight: 700; font-display: swap;
+}
+@font-face {
+  font-family: "Noto Kufi Arabic";
+  src: url("noto-kufi-arabic-arabic-500-normal.woff2") format("woff2");
+  font-weight: 500; font-display: swap;
+}
 :root {
   color-scheme: dark;
   --bg: #070707;
