@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>نخبگان | نقد وهابیت</title>
+  <meta name="theme-color" content="#070707">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -47,7 +51,10 @@
 
       list.innerHTML = "";
       if (found.length === 0) {
-        list.innerHTML = '<p class="empty">موردی پیدا نشد.</p>';
+        const none = !q && sources.every(x => x.type !== section.type);
+        list.innerHTML = none
+          ? '<p class="empty">منابع این بخش به‌زودی افزوده می‌شود.</p>'
+          : '<p class="empty">موردی پیدا نشد.</p>';
         return;
       }
 
@@ -66,7 +73,14 @@
         const p = document.createElement("p");
         p.textContent = s.summary;
 
-        el.append(h, meta, p);
+        el.append(h, meta);
+        if (s.source) {
+          const src = document.createElement("div");
+          src.className = "meta";
+          src.textContent = s.source;
+          el.append(src);
+        }
+        el.append(p);
 
         if (s.link) {
           const a = document.createElement("a");
@@ -84,5 +98,6 @@
     search.addEventListener("input", show);
     show();
   </script>
+  <script src="pwa.js"></script>
 </body>
 </html>
