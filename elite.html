@@ -6,81 +6,38 @@
   <title>نخبگان | نقد وهابیت</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="home">
   <div class="wrap">
     <header class="site">
       <a class="back" href="index.html">بازگشت به صفحه اصلی</a>
-      <h1>کتاب‌ها و مقالات</h1>
+      <h1>نخبگان</h1>
+      <div class="rule"></div>
       <p>منابع علمی برای پژوهشگران دانشگاهی و حوزوی</p>
     </header>
 
-    <div class="tools">
-      <input id="search" type="search" placeholder="جستجو در عنوان، نویسنده یا خلاصه" aria-label="جستجو">
-      <select id="type" aria-label="نوع منبع">
-        <option value="">همه</option>
-        <option value="کتاب">کتاب</option>
-        <option value="مقاله">مقاله</option>
-      </select>
-    </div>
-
-    <main id="list" class="list"></main>
+    <main class="levels">
+      <a class="level" href="list.html?type=books">
+        <h2>کتاب‌ها</h2>
+        <p>آثار مستقل و پژوهش‌های مفصل <span class="count" data-type="کتاب"></span></p>
+      </a>
+      <a class="level" href="list.html?type=articles">
+        <h2>مقاله‌ها</h2>
+        <p>مقالات علمی و پژوهشی <span class="count" data-type="مقاله"></span></p>
+      </a>
+      <a class="level" href="list.html?type=notes">
+        <h2>یادداشت‌ها</h2>
+        <p>یادداشت‌های کوتاه و تحلیلی <span class="count" data-type="یادداشت"></span></p>
+      </a>
+    </main>
   </div>
 
   <script src="books.js"></script>
   <script>
-    const list = document.getElementById("list");
-    const search = document.getElementById("search");
-    const typeSel = document.getElementById("type");
-
-    function show() {
-      const q = search.value.trim();
-      const t = typeSel.value;
-      const found = sources.filter(s =>
-        (!t || s.type === t) &&
-        (!q || (s.title + s.author + s.summary).includes(q))
-      );
-
-      list.innerHTML = "";
-      if (found.length === 0) {
-        list.innerHTML = '<p class="empty">موردی پیدا نشد. عبارت جستجو را تغییر دهید.</p>';
-        return;
-      }
-
-      found.forEach(s => {
-        const el = document.createElement("article");
-        el.className = "item";
-
-        const h = document.createElement("h3");
-        h.textContent = s.title;
-
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = s.type;
-        meta.append(tag, s.author + (s.year ? " - " + s.year : ""));
-
-        const p = document.createElement("p");
-        p.textContent = s.summary;
-
-        el.append(h, meta, p);
-
-        if (s.link) {
-          const a = document.createElement("a");
-          a.className = "btn";
-          a.href = s.link;
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.textContent = s.type === "کتاب" ? "مشاهده‌ی کتاب" : "مطالعه‌ی مقاله";
-          el.append(a);
-        }
-        list.append(el);
-      });
-    }
-
-    search.addEventListener("input", show);
-    typeSel.addEventListener("change", show);
-    show();
+    // تعداد منابع هر بخش را کنار کارت نشان می‌دهد
+    document.querySelectorAll(".count").forEach(el => {
+      const n = sources.filter(s => s.type === el.dataset.type).length;
+      el.textContent = "(" + n.toLocaleString("fa-IR") + " مورد)";
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نخبگان | نقد وهابیت</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="back" href="elite.html">بازگشت به بخش نخبگان</a>
+      <h1 id="page-title"></h1>
+      <div class="rule"></div>
+    </header>
+
+    <div class="tools">
+      <input id="search" type="search" placeholder="جستجو در عنوان، نویسنده یا خلاصه" aria-label="جستجو">
+    </div>
+
+    <main id="list" class="list"></main>
+  </div>
+
+  <script src="books.js"></script>
+  <script>
+    // نوع بخش از آدرس خوانده می‌شود: list.html?type=books
+    const sections = {
+      books:    { name: "کتاب‌ها",   type: "کتاب",    button: "مشاهده‌ی کتاب" },
+      articles: { name: "مقاله‌ها",  type: "مقاله",   button: "مطالعه‌ی مقاله" },
+      notes:    { name: "یادداشت‌ها", type: "یادداشت", button: "مطالعه‌ی یادداشت" }
+    };
+    const key = new URLSearchParams(location.search).get("type");
+    const section = sections[key] || sections.books;
+
+    document.getElementById("page-title").textContent = section.name;
+    document.title = section.name + " | نقد وهابیت";
+
+    const list = document.getElementById("list");
+    const search = document.getElementById("search");
+
+    function show() {
+      const q = search.value.trim();
+      const found = sources.filter(s =>
+        s.type === section.type &&
+        (!q || (s.title + s.author + s.summary).includes(q))
+      );
+
+      list.innerHTML = "";
+      if (found.length === 0) {
+        list.innerHTML = '<p class="empty">موردی پیدا نشد.</p>';
+        return;
+      }
+
+      found.forEach((s, i) => {
+        const el = document.createElement("article");
+        el.className = "item";
+        el.style.animationDelay = (i * 0.08) + "s";
+
+        const h = document.createElement("h3");
+        h.textContent = s.title;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = s.author + (s.year ? " - " + s.year : "");
+
+        const p = document.createElement("p");
+        p.textContent = s.summary;
+
+        el.append(h, meta, p);
+
+        if (s.link) {
+          const a = document.createElement("a");
+          a.className = "btn";
+          a.href = s.link;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = section.button;
+          el.append(a);
+        }
+        list.append(el);
+      });
+    }
+
+    search.addEventListener("input", show);
+    show();
+  </script>
+</body>
+</html>

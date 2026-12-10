@@ -133,3 +133,14 @@ a.level:hover {
   .home header.site h1, .home .rule, .home header.site p, .home .level { animation: none; }
   a.level:hover { transform: none; }
 }
+
+/* شمارنده‌ی تعداد در کارت‌ها */
+.count { color: var(--accent); font-size: .9rem; margin-right: 6px; }
+
+/* ورود نرم آیتم‌های فهرست (کتاب، مقاله، یادداشت) */
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.item { animation: itemIn .6s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) { .item { animation: none; } }
