@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نوجوانان | نقد وهابیت</title>
+  <meta name="theme-color" content="#070707">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body class="game">
+  <div class="wrap">
+    <header class="site">
+      <a class="back" href="index.html">بازگشت به صفحه اصلی</a>
+      <h1>نوجوانان</h1>
+      <div class="rule"></div>
+    </header>
+
+    <!-- صفحه‌ی آغاز -->
+    <section id="screen-intro" class="card">
+      <h2 id="game-title"></h2>
+      <p id="game-intro"></p>
+      <p class="note" id="age-note"></p>
+      <button class="btn-primary" id="start">شروع بازی</button>
+    </section>
+
+    <!-- صفحه‌ی بازی -->
+    <section id="screen-play" hidden>
+      <div class="cockpit">
+        <div class="window" id="window">
+          <div class="sky">
+            <div class="cloud c1"></div>
+            <div class="cloud c2"></div>
+            <div class="cloud c3"></div>
+          </div>
+          <div class="hud"><span>ارتفاع ۳۵٬۰۰۰ پا</span></div>
+        </div>
+        <div class="panel">
+          <div class="meter">
+            <label><span>تنش</span><span id="tension-num"></span></label>
+            <div class="track"><div class="fill" id="tension-fill"></div></div>
+          </div>
+          <div class="meter">
+            <label><span>اعتماد</span><span id="trust-num"></span></label>
+            <div class="track"><div class="fill" id="trust-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog">
+        <div class="speaker">
+          <svg class="avatar" viewBox="0 0 46 46" aria-hidden="true">
+            <circle cx="23" cy="18" r="8" fill="#3a3a3a"/>
+            <path d="M7 42c1-10 8-14 16-14s15 4 16 14z" fill="#3a3a3a"/>
+          </svg>
+          <span id="who">ربایند</span>
+        </div>
+        <p class="line" id="line" aria-live="polite"></p>
+        <div id="choices"></div>
+        <div id="after" hidden>
+          <p class="tip" id="tip"></p>
+          <button class="btn-primary" id="next">ادامه</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحه‌ی پایان -->
+    <section id="screen-end" class="end" hidden>
+      <div class="card">
+        <h2 id="end-title"></h2>
+        <p id="end-text"></p>
+        <p class="stats" id="end-stats"></p>
+        <button class="btn-primary" id="retry">تلاش دوباره</button>
+        <a class="btn-ghost" href="list.html?type=articles">مطالعه‌ی منابع علمی</a>
+        <a class="btn-ghost" href="index.html">صفحه‌ی اصلی</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="game-data.js"></script>
+  <script src="game.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
