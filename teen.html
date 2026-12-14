@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>نوجوانان | نقد وهابیت</title>
   <meta name="theme-color" content="#070707">
   <link rel="manifest" href="manifest.json">
@@ -10,77 +10,116 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="game.css">
 </head>
-<body class="game">
-  <div class="wrap">
-    <header class="site">
-      <a class="back" href="index.html">بازگشت به صفحه اصلی</a>
-      <h1>نوجوانان</h1>
-      <div class="rule"></div>
-    </header>
+<body class="game3d">
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <div id="alarm"></div>
+  <div id="fade"></div>
 
-    <!-- صفحه‌ی آغاز -->
-    <section id="screen-intro" class="card">
-      <h2 id="game-title"></h2>
-      <p id="game-intro"></p>
-      <p class="note" id="age-note"></p>
-      <button class="btn-primary" id="start">شروع بازی</button>
-    </section>
-
-    <!-- صفحه‌ی بازی -->
-    <section id="screen-play" hidden>
-      <div class="cockpit">
-        <div class="window" id="window">
-          <div class="sky">
-            <div class="cloud c1"></div>
-            <div class="cloud c2"></div>
-            <div class="cloud c3"></div>
-          </div>
-          <div class="hud"><span>ارتفاع ۳۵٬۰۰۰ پا</span></div>
-        </div>
-        <div class="panel">
-          <div class="meter">
-            <label><span>تنش</span><span id="tension-num"></span></label>
-            <div class="track"><div class="fill" id="tension-fill"></div></div>
-          </div>
-          <div class="meter">
-            <label><span>اعتماد</span><span id="trust-num"></span></label>
-            <div class="track"><div class="fill" id="trust-fill"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="dialog">
-        <div class="speaker">
-          <svg class="avatar" viewBox="0 0 46 46" aria-hidden="true">
-            <circle cx="23" cy="18" r="8" fill="#3a3a3a"/>
-            <path d="M7 42c1-10 8-14 16-14s15 4 16 14z" fill="#3a3a3a"/>
-          </svg>
-          <span id="who">ربایند</span>
-        </div>
-        <p class="line" id="line" aria-live="polite"></p>
-        <div id="choices"></div>
-        <div id="after" hidden>
-          <p class="tip" id="tip"></p>
-          <button class="btn-primary" id="next">ادامه</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- صفحه‌ی پایان -->
-    <section id="screen-end" class="end" hidden>
-      <div class="card">
-        <h2 id="end-title"></h2>
-        <p id="end-text"></p>
-        <p class="stats" id="end-stats"></p>
-        <button class="btn-primary" id="retry">تلاش دوباره</button>
-        <a class="btn-ghost" href="list.html?type=articles">مطالعه‌ی منابع علمی</a>
-        <a class="btn-ghost" href="index.html">صفحه‌ی اصلی</a>
-      </div>
-    </section>
+  <!-- نوار بالا -->
+  <div id="topbar" hidden>
+    <div id="meters">
+      <div class="meter"><label><span>تنش</span><b id="tension-num">۰</b></label><div class="track"><div class="fill" id="tension-fill"></div></div></div>
+      <div class="meter"><label><span>اعتماد</span><b id="trust-num">۰</b></label><div class="track"><div class="fill" id="trust-fill"></div></div></div>
+    </div>
+  </div>
+  <div id="corner">
+    <button id="snd" type="button">صدا: روشن</button>
+    <a id="exit" href="index.html">خروج</a>
   </div>
 
+  <!-- ابزار پرواز -->
+  <div id="hud" hidden>
+    <div class="g"><span>سرعت (گره)</span><b id="h-spd">۰</b></div>
+    <div class="g"><span>ارتفاع (فوت)</span><b id="h-alt">۰</b></div>
+    <div class="g"><span>نرخ (فوت/دقیقه)</span><b id="h-vs">۰</b></div>
+    <div class="g"><span>جهت</span><b id="h-hdg">۰</b></div>
+    <div class="g"><span>گاز</span><b id="h-thr">۰٪</b></div>
+    <div class="g"><span>فلپ</span><b id="h-flp">۰</b></div>
+    <div class="g"><span>چرخ‌ها</span><b id="h-gear">بالا</b></div>
+  </div>
+
+  <!-- راهنمای فرود -->
+  <div id="ils" hidden>
+    <div class="ils-box">
+      <div class="ils-v"><i id="ils-vd"></i></div>
+      <div class="ils-h"><i id="ils-hd"></i></div>
+    </div>
+    <div class="ils-t"><span>لوزی سبز: ارتفاع<br>لوزی آبی: مسیر</span>تا باند<b id="h-dist">۰</b></div>
+  </div>
+
+  <div id="warn"></div>
+  <div id="caption"></div>
+  <div id="hint" hidden></div>
+
+  <!-- گفت‌وگو -->
+  <div id="dialog" hidden>
+    <div class="who" id="who">ربایند</div>
+    <p id="line" aria-live="polite"></p>
+    <div id="choices"></div>
+    <div id="after" hidden>
+      <p id="tip"></p>
+      <button class="btn-primary" id="next" type="button">ادامه</button>
+    </div>
+  </div>
+
+  <!-- دکمه‌های لمسی -->
+  <div id="controls" hidden>
+    <div class="grp l">
+      <button data-k="pitchUp" type="button">بالا</button>
+      <button data-k="pitchDown" type="button">پایین</button>
+      <button data-k="bankLeft" class="lat" type="button">چپ</button>
+      <button data-k="bankRight" class="lat" type="button">راست</button>
+    </div>
+    <div class="grp r">
+      <button data-k="thrUp" type="button">سرعت +</button>
+      <button data-k="thrDown" type="button">سرعت −</button>
+      <button data-k="gear" class="lat" type="button">چرخ</button>
+      <button data-k="flaps" class="lat" type="button">فلپ</button>
+      <button data-k="cam" class="lat" type="button">دوربین</button>
+    </div>
+  </div>
+
+  <!-- صفحه‌ی آغاز -->
+  <div class="overlay" id="intro">
+    <div class="card">
+      <h1 id="game-title"></h1>
+      <p id="game-intro"></p>
+      <ul class="keys">
+        <li><kbd>↑</kbd><kbd>↓</kbd> بالا و پایین‌بردن دماغه (ارتفاع)</li>
+        <li><kbd>←</kbd><kbd>→</kbd> چرخش (در مرحله‌ی فرود)</li>
+        <li><kbd>W</kbd><kbd>S</kbd> افزایش و کاهش سرعت (گاز)</li>
+        <li><kbd>G</kbd> چرخ‌ها &nbsp; <kbd>F</kbd> فلپ &nbsp; <kbd>V</kbd> دوربین</li>
+        <li>در گوشی، از دکمه‌های روی صفحه استفاده کن.</li>
+      </ul>
+      <p class="note" id="age-note"></p>
+      <button class="btn-primary" id="start" type="button">شروع بازی</button>
+      <a class="btn-ghost" href="index.html">بازگشت</a>
+    </div>
+  </div>
+
+  <!-- پایان -->
+  <div class="overlay" id="end" hidden>
+    <div class="card" id="end-card">
+      <h1 id="end-title"></h1>
+      <p id="end-text"></p>
+      <p class="reason" id="end-reason"></p>
+      <p class="stats" id="end-stats"></p>
+      <button class="btn-primary" id="retry" type="button">تلاش دوباره</button>
+      <a class="btn-ghost" href="list.html?type=articles">مطالعه‌ی منابع علمی</a>
+      <a class="btn-ghost" href="index.html">صفحه‌ی اصلی</a>
+    </div>
+  </div>
+
+  <div class="overlay" id="nogl" hidden>
+    <div class="card"><h1>مرورگر پشتیبانی نمی‌کند</h1>
+      <p>این بازی به WebGL نیاز دارد. لطفاً با Chrome یا Firefox به‌روز باز کن.</p>
+      <a class="btn-ghost" href="index.html">بازگشت</a></div>
+  </div>
+
+  <script src="three.min.js"></script>
   <script src="game-data.js"></script>
-  <script src="game.js"></script>
+  <script src="game3d.js"></script>
   <script src="pwa.js"></script>
 </body>
 </html>
