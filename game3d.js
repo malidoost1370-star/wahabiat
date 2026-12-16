@@ -492,21 +492,38 @@
   }
 
   // ---------- مسیر و دروازه‌ها ----------
-  const gates = [];
+  const gates = [], guide = [];
   (function buildGates() {
-    const pts = ROUTE.map(p => ({ c: V3(p.x, p.y, p.z), r: 95 }));
+    const pts = ROUTE.map(p => ({ c: V3(p.x, p.y, p.z), r: 130 }));
     for (const z of [8300, 6300, 4500, 2900]) pts.push({ c: V3(0, (z - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, z), r: 60 });
     pts.forEach((g, i) => {
       const prev = i === 0 ? V3(0, 0, RWY.half) : pts[i - 1].c;
       g.n = g.c.clone().sub(prev).normalize();
       if (i >= ROUTE.length) g.n.set(0, 0, -1);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(g.r, g.r > 70 ? 3.2 : 2.4, 10, 56), B(0xffd24a));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(g.r, g.r > 80 ? 5.5 : 2.8, 10, 56), B(0xffd24a)); ring.material.fog = false;
       ring.position.copy(g.c); ring.lookAt(g.c.clone().add(g.n)); ring.visible = false; scene.add(ring);
-      const glow = new THREE.Mesh(new THREE.TorusGeometry(g.r, g.r > 70 ? 9 : 7, 8, 56), new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const glow = new THREE.Mesh(new THREE.TorusGeometry(g.r, g.r > 80 ? 16 : 9, 8, 56), new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       glow.position.copy(g.c); glow.lookAt(g.c.clone().add(g.n)); glow.visible = false; scene.add(glow);
       g.ring = ring; g.glow = glow; g.state = 0;   // 0 در انتظار، 1 رد شد، 2 از دست رفت
     });
-    pts.forEach(g => gates.push(g));
+    pts.forEach(g => {
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(g.r > 80 ? 9 : 5, g.r > 80 ? 9 : 5, 1400, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      beam.position.set(g.c.x, g.c.y + 600, g.c.z); beam.visible = false; scene.add(beam); g.beam = beam;
+      gates.push(g);
+    });
+    // حلقه‌های کوچک راهنما: مسیر پیوسته از باند تا فرودگاه مقصد
+    const start = V3(0, 60, RWY.half - 100), last = pts[pts.length - 1];
+    function addGuide(a, b, n, seg, r, step) {
+      const len = a.distanceTo(b), cnt = Math.max(1, Math.round(len / step));
+      for (let k = 1; k < cnt; k++) {
+        const p = a.clone().lerp(b, k / cnt);
+        const m = new THREE.Mesh(new THREE.TorusGeometry(r, 2.0, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.8, fog: false }));
+        m.position.copy(p); m.lookAt(p.clone().add(n)); m.visible = false; scene.add(m); guide.push({ m, seg, c: p });
+      }
+    }
+    pts.forEach((g, i) => addGuide(i === 0 ? start : pts[i - 1].c, g.c, g.n, i, i >= ROUTE.length ? 44 : 62, i >= ROUTE.length ? 420 : 650));
+    addGuide(last.c, V3(0, (RWY.half - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, RWY.half), V3(0, 0, -1), pts.length, 44, 360);
   })();
   let gateIdx = 0, gatesOn = false, gatePassed = 0;
   function setGatesOn(on) { gatesOn = on; updateGateVisuals(); }
@@ -514,6 +531,7 @@
     gates.forEach((g, i) => {
       const show = gatesOn && i >= gateIdx && i < gateIdx + 3;
       g.ring.visible = g.glow.visible = show;
+      g.beam.visible = gatesOn && i >= gateIdx && i < gateIdx + 2;
       if (show) { const cur = i === gateIdx; g.ring.material.color.set(cur ? 0xffe27a : 0xb8963a); g.glow.material.opacity = cur ? 0.3 : 0.1; }
     });
   }
@@ -529,6 +547,18 @@
       g.prevSide = undefined; gateIdx++; updateGateVisuals();
       if (gateIdx === ROUTE.length && mode === 'cruise') beginFinal();
     } else g.prevSide = side;
+  }
+  function updateGuide() {
+    const on = gatesOn && mode !== 'end' && mode !== 'roll', fx = -Math.sin(ac.yaw), fz = -Math.cos(ac.yaw);
+    for (const q of guide) {
+      let vis = false;
+      if (on && q.seg >= gateIdx && q.seg <= gateIdx + 1) {
+        const dx = q.c.x - ac.x, dy = q.c.y - ac.y, dz = q.c.z - ac.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        vis = d < 5400 && (dx * fx + dz * fz) > -40;
+        if (vis) q.m.material.opacity = clamp(1.05 - (d - 2200) / 3200, 0.3, 0.9);
+      }
+      q.m.visible = vis;
+    }
   }
   function addTension(d) { if (!state.active) return; state.tension = clamp(state.tension + d, 0, 100); setMeters(); if (state.tension >= gameInfo.failTension && mode !== 'end') failGame('tension'); }
   function addTrust(d) { if (!state.active) return; state.trust = clamp(state.trust + d, 0, 100); setMeters(); }
@@ -955,7 +985,7 @@
     for (let si = 0; si < steps; si++) {
       readInput();
       if (mode !== 'end') stepFlight(dt); else stepFlight(dt * 0.2);
-      checkGround(); updateGates(); rules(dt); pollWaiters();
+      checkGround(); updateGates(); updateGuide(); rules(dt); pollWaiters();
       if (si) t += dt;
     }
     if (mode === 'takeoff') takeoffHints();
