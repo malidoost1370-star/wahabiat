@@ -84,22 +84,6 @@ html { height: 100%; }
 .choice:hover { background: var(--accent-soft); }
 #tip { color: var(--accent); margin: 0 0 8px; }
 
-/* دکمه‌های لمسی */
-#controls { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex;
-  justify-content: space-between; padding: 0 12px; direction: ltr; pointer-events: none; }
-#controls .grp { display: grid; gap: 8px; pointer-events: auto; }
-#controls .grp.l { grid-template-columns: repeat(2, 64px); }
-#controls .grp.r { grid-template-columns: repeat(2, 64px); }
-#controls button { height: 52px; background: rgba(0,0,0,.6); color: var(--ink); border: 1px solid var(--line);
-  border-radius: 12px; font-size: .78rem; touch-action: none; user-select: none; -webkit-user-select: none; }
-#controls button:active, #controls button.down { background: var(--accent); color: #000; }
-/* در مرحله‌ی گفت‌وگو فقط ارتفاع و سرعت، کنار صفحه */
-#controls.talk { top: 36%; bottom: auto; flex-direction: row; }
-#controls.talk .lat { display: none; }
-#controls.talk .grp.l, #controls.talk .grp.r { grid-template-columns: 64px; }
-#controls.talk .grp.r { margin-right: 0; }
-@media (hover: hover) and (pointer: fine) { #controls { display: none; } }
-
 /* صفحه‌های رویی */
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px;
   background: rgba(0,0,0,.35); z-index: 10; overflow-y: auto; }
@@ -129,3 +113,60 @@ kbd { display: inline-block; min-width: 22px; padding: 0 6px; margin: 0 2px; bor
   #ils { top: 30%; transform: scale(.8); transform-origin: left top; }
 }
 @media (prefers-reduced-motion: reduce) { .choice, #alarm.on { animation: none; } }
+
+
+/* ===== نسخه‌ی زنده ===== */
+#hud2d { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+#hud.fp .sp { display: none; }
+#camBtn { display: none; }
+#flare { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+#flare i { position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255,210,150,.55), rgba(255,160,80,0) 70%); }
+#flare i:nth-child(1) { width: 90px; height: 90px; } #flare i:nth-child(2) { width: 150px; height: 150px; opacity: .6; }
+#flare i:nth-child(3) { width: 50px; height: 50px; }
+
+#wp { position: fixed; left: 0; top: 0; pointer-events: none; text-align: center; color: #ffd24a;
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; text-shadow: 0 1px 6px #000; transform: translate(-50%, -50%); }
+#wp i { font-style: normal; font-size: 2rem; display: block; line-height: 1; }
+#wp b { font-size: .8rem; font-weight: 500; }
+
+#pip { position: fixed; right: 12px; top: 120px; width: 210px; height: 140px; border: 2px solid var(--accent);
+  border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.6); pointer-events: none; }
+#pip span { position: absolute; bottom: 4px; right: 8px; font-family: "Noto Kufi Arabic", Tahoma, sans-serif;
+  font-size: .75rem; color: #fff; text-shadow: 0 1px 4px #000; }
+#timer { height: 6px; background: #222; border-radius: 4px; overflow: hidden; margin: 0 0 8px; }
+#timer i { display: block; height: 100%; width: 100%; background: var(--accent); }
+#timer.low i { background: #c0392b; }
+
+/* کنترل لمسی */
+#touch { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex;
+  justify-content: space-between; align-items: flex-end; padding: 0 14px; direction: ltr; pointer-events: none; }
+#joy { position: relative; width: 130px; height: 130px; border-radius: 50%; background: rgba(0,0,0,.35);
+  border: 2px solid rgba(255,255,255,.25); pointer-events: auto; touch-action: none; }
+#joy span { position: absolute; left: 0; right: 0; bottom: -18px; text-align: center; font-size: .6rem; color: var(--muted);
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
+#knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: rgba(201,162,75,.75); border: 2px solid #fff3; }
+#right { display: grid; justify-items: end; gap: 8px; pointer-events: auto; }
+.btnrow { display: flex; gap: 8px; }
+#right button { width: 62px; height: 44px; background: rgba(0,0,0,.6); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; font-family: "Noto Kufi Arabic", Tahoma, sans-serif; font-size: .8rem; touch-action: none; }
+#right button:active { background: var(--accent); color: #000; }
+#thr { position: relative; width: 62px; height: 130px; border-radius: 14px; background: rgba(0,0,0,.45);
+  border: 2px solid rgba(255,255,255,.25); overflow: hidden; touch-action: none; }
+#thr-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #7a6a2f, #c9a24b); }
+#thr span { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-size: .65rem; color: #fff;
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; z-index: 2; }
+body.touch #dialog { bottom: 170px; max-height: 34vh; }
+body.touch #hint { top: 112px; bottom: auto; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch #dialog { bottom: 8px; width: calc(100vw - 340px); max-height: 62vh; padding: 6px 12px 8px; }
+  body.touch #line { font-size: .95rem; margin: 2px 0 6px; line-height: 1.7; min-height: 1.6em; }
+  body.touch .choice { font-size: .88rem; padding: 6px 10px; margin-bottom: 5px; line-height: 1.6; }
+  body.touch #pip { top: 66px; left: 10px; right: auto; width: 130px; height: 88px; }
+  body.touch #topbar { width: 190px; }
+  body.touch #hud { top: 8px; }
+  body.touch #ils { top: 26%; transform: scale(.7); transform-origin: left top; }
+}
+body.touch #camBtn { display: inline-block; }
+body.touch #pip { top: 150px; width: 150px; height: 100px; }
