@@ -1,8 +1,8 @@
 // نسخه‌ی کش؛ هر وقت فایل‌های سایت را عوض کردید می‌توانید عدد را بالا ببرید.
-const CACHE = "wahabiat-v4";
+const CACHE = "wahabiat-v5";
 const FILES = [
   "./", "index.html", "elite.html", "list.html",
-  "teen.html", "game.css", "game3d.js", "three.min.js", "game-data.js",
+  "teen.html", "youth.html", "youth.css", "youth.js", "quotes.js", "game.css", "game3d.js", "three.min.js", "game-data.js",
   "style.css", "books.js", "pwa.js", "manifest.json",
   "icon-192.png", "icon-512.png",
   "amiri-arabic-700-normal.woff2",
