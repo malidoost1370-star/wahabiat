@@ -26,3 +26,25 @@
 .hint2 { color: var(--muted); font-size: .85rem; }
 @media (max-width: 720px) { .maker { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .tile { animation: none; } }
+
+/* ===== پنجره‌ی اشتراک‌گذاری ===== */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-bg[hidden] { display: none; }
+.sheet { width: min(520px, 100%); max-height: 92vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
+  border-top: 3px solid var(--accent); border-radius: 16px 16px 0 0; padding: 16px 18px 20px; animation: up .25s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 { margin: 0 0 12px; font-family: "Noto Kufi Arabic", Tahoma, sans-serif; font-weight: 500; font-size: 1.1rem; }
+.sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sbtn { display: block; text-align: center; text-decoration: none; cursor: pointer; font-family: "Noto Kufi Arabic", Tahoma, sans-serif;
+  font-weight: 500; font-size: .92rem; color: var(--ink); background: #1b1b1b; border: 1px solid var(--line); border-radius: 10px; padding: 11px 8px; }
+.sbtn:hover { border-color: var(--accent); color: var(--accent); }
+.sbtn.primary { width: 100%; background: var(--accent); color: #0a0a0a; border-color: var(--accent); padding: 13px 8px; font-size: 1rem; }
+.sbtn.primary:hover { filter: brightness(1.1); color: #0a0a0a; }
+.sbtn small { display: block; font-size: .7rem; font-weight: 400; margin-top: 3px; opacity: .85; }
+.sbtn[hidden] { display: none; }
+.snote { color: var(--muted); font-size: .8rem; margin: 12px 0 4px; line-height: 1.8; }
+.sclose { width: 100%; margin-top: 8px; background: none; border: 0; color: var(--muted); font-family: inherit; cursor: pointer; padding: 8px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 60; background: #000; color: #fff;
+  border: 1px solid var(--accent); border-radius: 10px; padding: 10px 18px; font-size: .9rem; max-width: 92vw; text-align: center; }
+.toast[hidden] { display: none; }
+@media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 16px; } }

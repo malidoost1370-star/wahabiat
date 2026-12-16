@@ -65,11 +65,49 @@
   function download(cv, name) {
     cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   }
-  async function share(cv, name) {
-    const blob = await canvasBlob(cv), file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'نقد وهابیت' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    download(cv, name);
+  // ---------- پنجره‌ی اشتراک‌گذاری ----------
+  let toastT; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3800); }
+  const pageUrl = () => location.origin + location.pathname;
+  let cur = null;   // { getCanvas, text, name }
+  function shareText(item) { return '«' + (item.text || '').trim() + '»' + (item.source && item.source !== 'نمونه' ? '\n— ' + item.source : '') + '\n\nنقد وهابیت'; }
+  async function makeFile() { const cv = cur.getCanvas(); const blob = await canvasBlob(cv); return new File([blob], cur.name, { type: 'image/png' }); }
+  function openShare(getCanvas, item, name) {
+    cur = { getCanvas, item, name, text: shareText(item) };
+    const url = pageUrl(), enc = encodeURIComponent;
+    $('s-tg').href = 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(cur.text);
+    $('s-wa').href = 'https://wa.me/?text=' + enc(cur.text + '\n' + url);
+    $('s-mail').href = 'mailto:?subject=' + enc('نقد وهابیت') + '&body=' + enc(cur.text + '\n\n' + url);
+    // دکمه‌ی اصلی فقط وقتی که مرورگر ارسال فایل را پشتیبانی کند
+    let canFile = false;
+    try { const f = new File([new Blob(['x'])], 'a.png', { type: 'image/png' }); canFile = !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { }
+    $('s-native').hidden = !canFile;
+    $('s-other').hidden = !navigator.share;
+    $('s-note').textContent = canFile
+      ? 'با دکمه‌ی اول، خودِ تصویر ارسال می‌شود. دکمه‌های تلگرام، واتساپ و ایمیل فقط متن و لینک را می‌فرستند، چون لینک اشتراک‌گذاری نمی‌تواند عکس را همراه ببرد.'
+      : 'مرورگر این دستگاه ارسال مستقیم تصویر را پشتیبانی نمی‌کند. تصویر را دانلود کن و در برنامه‌ی دلخواه (تلگرام، اینستاگرام، واتساپ، ایتا، بله، جیمیل) ضمیمه کن. دکمه‌های تلگرام، واتساپ و ایمیل متن و لینک را می‌فرستند.';
+    $('sheet-bg').hidden = false;
   }
+  function closeShare() { $('sheet-bg').hidden = true; }
+  $('s-close').addEventListener('click', closeShare);
+  $('sheet-bg').addEventListener('click', e => { if (e.target.id === 'sheet-bg') closeShare(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') closeShare(); });
+  ['s-tg', 's-wa', 's-mail'].forEach(id => $(id).addEventListener('click', closeShare));
+  $('s-native').addEventListener('click', async () => {
+    try { const file = await makeFile(); await navigator.share({ files: [file], text: cur.text, title: 'نقد وهابیت' }); closeShare(); }
+    catch (e) { if (e.name !== 'AbortError') { download(cur.getCanvas(), cur.name); toast('ارسال مستقیم ممکن نشد؛ تصویر دانلود شد.'); } }
+  });
+  $('s-other').addEventListener('click', async () => {
+    try { await navigator.share({ text: cur.text, url: pageUrl(), title: 'نقد وهابیت' }); closeShare(); } catch (e) { if (e.name !== 'AbortError') { copyText(cur.text + '\n' + pageUrl()); } }
+  });
+  $('s-ig').addEventListener('click', () => { download(cur.getCanvas(), cur.name); toast('تصویر دانلود شد. اینستاگرام را باز کن و آن را از گالری گوشی انتخاب کن.'); closeShare(); });
+  $('s-dl').addEventListener('click', () => { download(cur.getCanvas(), cur.name); closeShare(); });
+  function copyText(txt) {
+    const done = () => toast('متن کپی شد؛ در برنامه‌ی دلخواه (ایتا، بله و ...) پیست کن.');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => toast('کپی ممکن نشد.'));
+    else { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('کپی ممکن نشد.'); } ta.remove(); }
+    closeShare();
+  }
+  $('s-copy').addEventListener('click', () => copyText(cur.text + '\n' + pageUrl()));
 
   // ---------- گالری ----------
   let cat = 'همه';
@@ -91,7 +129,7 @@
       const s = document.createElement('button'); s.type = 'button'; s.className = 'btn2'; s.textContent = 'اشتراک‌گذاری';
       const full = () => { const big = document.createElement('canvas'); drawCard(big, q, 1080, 1350); return big; };
       d.addEventListener('click', () => download(full(), 'naghd-' + (i + 1) + '.png'));
-      s.addEventListener('click', () => share(full(), 'naghd-' + (i + 1) + '.png'));
+      s.addEventListener('click', () => openShare(full, q, 'naghd-' + (i + 1) + '.png'));
       acts.append(d, s); tile.append(cv, acts); grid.append(tile);
     });
   }
@@ -103,7 +141,7 @@
   function drawMaker() { const [w, h] = size(); drawCard(mc, currentItem(), w, h, $('m-style').value); }
   ['m-text', 'm-src', 'm-style', 'm-size'].forEach(id => $(id).addEventListener('input', drawMaker));
   $('m-dl').addEventListener('click', () => download(mc, 'naghd-quote.png'));
-  $('m-share').addEventListener('click', () => share(mc, 'naghd-quote.png'));
+  $('m-share').addEventListener('click', () => openShare(() => mc, currentItem(), 'naghd-quote.png'));
 
   // ---------- زبانه‌ها ----------
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
