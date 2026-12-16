@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>جوانان | نقد وهابیت</title>
+  <meta name="theme-color" content="#070707">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="youth.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="back" href="index.html">بازگشت به صفحه اصلی</a>
+      <h1>جوانان</h1>
+      <div class="rule"></div>
+      <p>عکس‌نوشته‌های کوتاه و گویا؛ ببین، دانلود کن، به اشتراک بگذار.</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab on" data-t="gallery" type="button">گالری</button>
+      <button class="tab" data-t="maker" type="button">ساخت عکس‌نوشته</button>
+    </div>
+
+    <section id="gallery">
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="maker" hidden>
+      <div class="maker">
+        <div>
+          <label for="m-text">متن عکس‌نوشته</label>
+          <textarea id="m-text" maxlength="300">دلیل‌خواستن بی‌احترامی نیست؛ آغاز فهمیدن است.</textarea>
+          <label for="m-src">منبع یا گوینده (اختیاری)</label>
+          <input id="m-src" type="text" maxlength="60" placeholder="مثلاً: نام کتاب یا نویسنده">
+          <label for="m-style">قالب</label>
+          <select id="m-style">
+            <option value="gold">مشکی و طلایی</option>
+            <option value="night">شب</option>
+            <option value="paper">کاغذ</option>
+          </select>
+          <label for="m-size">اندازه</label>
+          <select id="m-size">
+            <option value="1080x1350">پست اینستاگرام (۴:۵)</option>
+            <option value="1080x1080">مربع</option>
+            <option value="1080x1920">استوری (۹:۱۶)</option>
+          </select>
+          <p class="hint2">پیش‌نمایش با هر تغییر به‌روز می‌شود. بعد از ساخت، تصویر را دانلود یا از گوشی به اشتراک بگذار.</p>
+        </div>
+        <div class="preview">
+          <canvas id="m-canvas"></canvas>
+          <div class="acts">
+            <button class="btn2 fill" id="m-dl" type="button">دانلود تصویر</button>
+            <button class="btn2" id="m-share" type="button">اشتراک‌گذاری</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="quotes.js"></script>
+  <script src="youth.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
