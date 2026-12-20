@@ -492,7 +492,7 @@
   }
 
   // ---------- مسیر و دروازه‌ها ----------
-  const gates = [], guide = [];
+  const gates = [];
   (function buildGates() {
     const pts = ROUTE.map(p => ({ c: V3(p.x, p.y, p.z), r: 130 }));
     for (const z of [8300, 6300, 4500, 2900]) pts.push({ c: V3(0, (z - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, z), r: 60 });
@@ -512,18 +512,6 @@
       beam.position.set(g.c.x, g.c.y + 600, g.c.z); beam.visible = false; scene.add(beam); g.beam = beam;
       gates.push(g);
     });
-    // حلقه‌های کوچک راهنما: مسیر پیوسته از باند تا فرودگاه مقصد
-    const start = V3(0, 60, RWY.half - 100), last = pts[pts.length - 1];
-    function addGuide(a, b, n, seg, r, step) {
-      const len = a.distanceTo(b), cnt = Math.max(1, Math.round(len / step));
-      for (let k = 1; k < cnt; k++) {
-        const p = a.clone().lerp(b, k / cnt);
-        const m = new THREE.Mesh(new THREE.TorusGeometry(r, 2.0, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.8, fog: false }));
-        m.position.copy(p); m.lookAt(p.clone().add(n)); m.visible = false; scene.add(m); guide.push({ m, seg, c: p });
-      }
-    }
-    pts.forEach((g, i) => addGuide(i === 0 ? start : pts[i - 1].c, g.c, g.n, i, i >= ROUTE.length ? 44 : 62, i >= ROUTE.length ? 420 : 650));
-    addGuide(last.c, V3(0, (RWY.half - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, RWY.half), V3(0, 0, -1), pts.length, 44, 360);
   })();
   let gateIdx = 0, gatesOn = false, gatePassed = 0;
   function setGatesOn(on) { gatesOn = on; updateGateVisuals(); }
@@ -536,29 +524,67 @@
     });
   }
   const pcur = V3(0, 0, 0);
-  function updateGates() {
-    if (!gatesOn || gateIdx >= gates.length) return;
-    const g = gates[gateIdx]; pcur.set(ac.x, ac.y, ac.z).sub(g.c);
-    const side = pcur.dot(g.n);
-    if (g.prevSide !== undefined && g.prevSide < 0 && side >= 0) {
-      const lateral = pcur.clone().addScaledVector(g.n, -side).length();
-      if (lateral <= g.r * 1.05) { g.state = 1; gatePassed++; addTension(-3); addTrust(2); warn('دروازه ' + fa(gateIdx + 1) + ' ✓', 900); blip(880, 0.12); }
-      else { g.state = 2; addTension(5); warn('دروازه را از دست دادی', 1200); blip(220, 0.2); }
-      g.prevSide = undefined; gateIdx++; updateGateVisuals();
-      if (gateIdx === ROUTE.length && mode === 'cruise') beginFinal();
-    } else g.prevSide = side;
+  function resolveGate(g, side, penalize) {
+    const lateral = pcur.clone().addScaledVector(g.n, -side).length();
+    if (lateral <= g.r * 1.05) { g.state = 1; gatePassed++; addTension(-3); addTrust(2); warn('دروازه ' + fa(gateIdx + 1) + ' ✓', 900); blip(880, 0.12); }
+    else { g.state = 2; if (penalize) { addTension(5); warn('دروازه را از دست دادی', 1200); blip(220, 0.2); } }
+    g.prevSide = undefined; gateIdx++; updateGateVisuals();
   }
-  function updateGuide() {
-    const on = gatesOn && mode !== 'end' && mode !== 'roll', fx = -Math.sin(ac.yaw), fz = -Math.cos(ac.yaw);
-    for (const q of guide) {
-      let vis = false;
-      if (on && q.seg >= gateIdx && q.seg <= gateIdx + 1) {
-        const dx = q.c.x - ac.x, dy = q.c.y - ac.y, dz = q.c.z - ac.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        vis = d < 5400 && (dx * fx + dz * fz) > -40;
-        if (vis) q.m.material.opacity = clamp(1.05 - (d - 2200) / 3200, 0.3, 0.9);
+  // دروازه‌ی بعدی هیچ‌وقت گیر نمی‌کند: اگر هواپیما از قبل آن‌سوی صفحه‌ی دروازه باشد، بدون جریمه رد می‌شود
+  function updateGates() {
+    if (!gatesOn) return;
+    for (let guard = 0; guard < 4 && gateIdx < gates.length; guard++) {
+      const g = gates[gateIdx]; pcur.set(ac.x, ac.y, ac.z).sub(g.c);
+      const side = pcur.dot(g.n);
+      if (g.prevSide === undefined) {
+        if (side >= 0) { resolveGate(g, side, false); continue; }
+        g.prevSide = side; break;
       }
-      q.m.visible = vis;
+      if (g.prevSide < 0 && side >= 0) { resolveGate(g, side, true); continue; }
+      g.prevSide = side; break;
     }
+    autoFinal();
+  }
+  // اگر خلبان خودش به‌سمت باند آمد، بازی هم او را وارد مرحله‌ی فرود می‌کند
+  function autoFinal() {
+    if (mode !== 'cruise') return;
+    if (gateIdx >= ROUTE.length) { beginFinal(); return; }
+    if (gateIdx >= 2 && ac.z > 1600 && ac.z < 11500 && Math.abs(ac.x) < 1800 && Math.abs(wrapPI(ac.yaw)) < 40 * D2R && ac.y < 1100) {
+      while (gateIdx < ROUTE.length) { gates[gateIdx].state = 2; gates[gateIdx].prevSide = undefined; gateIdx++; }
+      updateGateVisuals(); beginFinal();
+    }
+  }
+
+  // حلقه‌های راهنمای زنده: همیشه از جلوی دماغه تا دروازه‌ی بعدی و ادامه‌ی مسیر تا باند ردیف می‌شوند
+  const lead = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(52, 2.3, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.8, fog: false }));
+    m.visible = false; scene.add(m); lead.push(m);
+  }
+  const TAIL = [2000, 1500, 1250, 1100].map(z => V3(0, (z - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, z));
+  const runwayBeam = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 3000, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x9dffb0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  runwayBeam.position.set(0, 1400, RWY.touch + 200); runwayBeam.visible = false; scene.add(runwayBeam);
+  const pathPts = [], pA = V3(0, 0, 0), pB = V3(0, 0, 0), pDir = V3(0, 0, 0), pPos = V3(0, 0, 0);
+  function updateLead() {
+    const on = gatesOn && (mode === 'cruise' || mode === 'land');
+    runwayBeam.visible = on;
+    if (!on) { lead.forEach(m => { m.visible = false; }); return; }
+    pathPts.length = 0; pathPts.push(V3(ac.x, ac.y, ac.z));
+    for (let i = Math.min(gateIdx, gates.length); i < gates.length; i++) pathPts.push(gates[i].c);
+    for (const p of TAIL) if (p.z < ac.z - 60) pathPts.push(p);
+    const spacing = mode === 'land' ? 330 : 480, limit = 5200;
+    let s = 340, cum = 0, k = 0;
+    for (let i = 0; i < pathPts.length - 1 && k < lead.length; i++) {
+      pA.copy(pathPts[i]); pB.copy(pathPts[i + 1]); pDir.copy(pB).sub(pA); const len = pDir.length(); if (len < 1) continue; pDir.divideScalar(len);
+      while (s <= cum + len && k < lead.length && s <= limit) {
+        const m = lead[k++]; pPos.copy(pA).addScaledVector(pDir, s - cum);
+        m.position.copy(pPos); m.lookAt(pPos.x + pDir.x, pPos.y + pDir.y, pPos.z + pDir.z);
+        m.material.opacity = clamp(0.95 - (s - 340) / 5200 * 0.6, 0.35, 0.95); m.visible = true; s += spacing;
+      }
+      cum += len;
+    }
+    for (; k < lead.length; k++) lead[k].visible = false;
   }
   function addTension(d) { if (!state.active) return; state.tension = clamp(state.tension + d, 0, 100); setMeters(); if (state.tension >= gameInfo.failTension && mode !== 'end') failGame('tension'); }
   function addTrust(d) { if (!state.active) return; state.trust = clamp(state.trust + d, 0, 100); setMeters(); }
@@ -900,13 +926,21 @@
     hctx.fillText(txt, x + w / 2, y + h / 2 + 5); hctx.font = '500 10px "Noto Kufi Arabic", sans-serif'; hctx.fillText(lab, x + w / 2, y - 4);
   }
   const wpEl = $('wp'), wpD = $('wp-d'), flare = $('flare'), tv = V3(0, 0, 0);
-  function updateWaypoint() {
-    if (!gatesOn || gateIdx >= gates.length || curShot !== SH.fp || mode === 'end') { wpEl.hidden = true; return; }
-    const g = gates[gateIdx]; tv.copy(g.c).project(camera); const W = window.innerWidth, H = window.innerHeight;
+  const rwEl = $('rw'), rwD = $('rw-d');
+  function project(v, el, dEl, label) {
+    const W = window.innerWidth, H = window.innerHeight; tv.copy(v).project(camera);
     if (tv.z > 1) { tv.x = -tv.x; tv.y = -tv.y; }
     const m = Math.max(Math.abs(tv.x) / 0.86, Math.abs(tv.y) / 0.8); if (m > 1) { tv.x /= m; tv.y /= m; }
-    wpEl.hidden = false; wpEl.style.left = ((tv.x * 0.5 + 0.5) * W) + 'px'; wpEl.style.top = ((-tv.y * 0.5 + 0.5) * H) + 'px';
-    const d = Math.hypot(ac.x - g.c.x, ac.y - g.c.y, ac.z - g.c.z); wpD.textContent = fa(d / 100) .replace(/(.*)(.)$/, '$1٫$2') + ' کم';
+    el.hidden = false; el.style.left = ((tv.x * 0.5 + 0.5) * W) + 'px'; el.style.top = ((-tv.y * 0.5 + 0.5) * H) + 'px';
+    const d = Math.hypot(ac.x - v.x, ac.y - v.y, ac.z - v.z); dEl.textContent = label + fa(d / 100).replace(/(.*)(.)$/, '$1٫$2') + ' کم';
+  }
+  const rwPoint = V3(0, 25, RWY.touch + 150);
+  function updateWaypoint() {
+    const fp = curShot === SH.fp && mode !== 'end' && gatesOn;
+    if (fp && gateIdx < gates.length) project(gates[gateIdx].c, wpEl, wpD, ''); else wpEl.hidden = true;
+    const dRw = Math.hypot(ac.x, ac.z - RWY.touch);
+    if (fp && (mode === 'cruise' || mode === 'land') && dRw > 1300) project(rwPoint, rwEl, rwD, 'باند ');
+    else rwEl.hidden = true;
   }
   function updateFlare() {
     if (curShot !== SH.fp && curShot !== SH.chase) { flare.style.opacity = 0; return; }
@@ -985,7 +1019,7 @@
     for (let si = 0; si < steps; si++) {
       readInput();
       if (mode !== 'end') stepFlight(dt); else stepFlight(dt * 0.2);
-      checkGround(); updateGates(); updateGuide(); rules(dt); pollWaiters();
+      checkGround(); updateGates(); rules(dt); pollWaiters();
       if (si) t += dt;
     }
     if (mode === 'takeoff') takeoffHints();
@@ -997,7 +1031,7 @@
     gates.forEach(g => { if (g.ring.visible) g.glow.scale.setScalar(1 + 0.03 * Math.sin(t * 4)); });
     updateCamera(dt);
     renderer.clear(); renderer.render(scene, camera); renderPIP();
-    drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
+    updateLead(); drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
   }
 
   // ---------- شروع و تلاش دوباره ----------
@@ -1020,7 +1054,7 @@
     ac, state, gates, inp,
     get mode() { return mode; }, get gateIdx() { return gateIdx; }, get landKind() { return landKind; },
     cutTo: k => { const s = SH[k]; curShot = s; shotT = 0; }, SH,
-    skipTo: gi => { gateIdx = gi; updateGateVisuals(); },
+    skipTo: gi => { gateIdx = gi; updateGateVisuals(); }, setMode: m => { mode = m; },
     jump: gi => {   // فقط برای آزمایش: قرار دادن هواپیما کمی قبل از دروازه‌ی gi
       const g = gates[gi], prev = gi ? gates[gi - 1].c : V3(0, 120, RWY.half - 300);
       const dir = g.c.clone().sub(prev).setY(0).normalize();

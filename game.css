@@ -170,3 +170,8 @@ body.touch #hint { top: 112px; bottom: auto; }
 }
 body.touch #camBtn { display: inline-block; }
 body.touch #pip { top: 150px; width: 150px; height: 100px; }
+
+#rw { position: fixed; left: 0; top: 0; pointer-events: none; text-align: center; color: #9dffb0;
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; text-shadow: 0 1px 6px #000; transform: translate(-50%, -50%); }
+#rw i { font-style: normal; font-size: 1.7rem; display: block; line-height: 1; }
+#rw b { font-size: .75rem; font-weight: 500; }
