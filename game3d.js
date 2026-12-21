@@ -555,36 +555,55 @@
     }
   }
 
-  // حلقه‌های راهنمای زنده: همیشه از جلوی دماغه تا دروازه‌ی بعدی و ادامه‌ی مسیر تا باند ردیف می‌شوند
-  const lead = [];
-  for (let i = 0; i < 16; i++) {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(52, 2.3, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.8, fog: false }));
-    m.visible = false; scene.add(m); lead.push(m);
-  }
   const TAIL = [2000, 1500, 1250, 1100].map(z => V3(0, (z - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, z));
   const runwayBeam = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 3000, 10, 1, true),
     new THREE.MeshBasicMaterial({ color: 0x9dffb0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   runwayBeam.position.set(0, 1400, RWY.touch + 200); runwayBeam.visible = false; scene.add(runwayBeam);
-  const pathPts = [], pA = V3(0, 0, 0), pB = V3(0, 0, 0), pDir = V3(0, 0, 0), pPos = V3(0, 0, 0);
-  function updateLead() {
-    const on = gatesOn && (mode === 'cruise' || mode === 'land');
-    runwayBeam.visible = on;
-    if (!on) { lead.forEach(m => { m.visible = false; }); return; }
-    pathPts.length = 0; pathPts.push(V3(ac.x, ac.y, ac.z));
-    for (let i = Math.min(gateIdx, gates.length); i < gates.length; i++) pathPts.push(gates[i].c);
-    for (const p of TAIL) if (p.z < ac.z - 60) pathPts.push(p);
-    const spacing = mode === 'land' ? 330 : 480, limit = 5200;
-    let s = 340, cum = 0, k = 0;
-    for (let i = 0; i < pathPts.length - 1 && k < lead.length; i++) {
-      pA.copy(pathPts[i]); pB.copy(pathPts[i + 1]); pDir.copy(pB).sub(pA); const len = pDir.length(); if (len < 1) continue; pDir.divideScalar(len);
-      while (s <= cum + len && k < lead.length && s <= limit) {
-        const m = lead[k++]; pPos.copy(pA).addScaledVector(pDir, s - cum);
-        m.position.copy(pPos); m.lookAt(pPos.x + pDir.x, pPos.y + pDir.y, pPos.z + pDir.z);
-        m.material.opacity = clamp(0.95 - (s - 340) / 5200 * 0.6, 0.35, 0.95); m.visible = true; s += spacing;
-      }
-      cum += len;
-    }
-    for (; k < lead.length; k++) lead[k].visible = false;
+  // ---------- فلش جهت: بیرون از کابین، جلوی شیشه، همیشه به سمت مقصد می‌چرخد ----------
+  const navArrow = new THREE.Group(), navMats = [];
+  (function () {
+    const mk = (geo, color, op, sc) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthTest: false, depthWrite: false, fog: false, blending: op < 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending }));
+      m.renderOrder = 20; m.scale.setScalar(sc); navArrow.add(m); navMats.push(m.material); return m;
+    };
+    const shaft = new THREE.CylinderGeometry(0.62, 0.62, 4.2, 14); shaft.rotateX(Math.PI / 2); shaft.translate(0, 0, -1.4);
+    const head = new THREE.ConeGeometry(1.75, 3.6, 18); head.rotateX(Math.PI / 2); head.translate(0, 0, 2.5);
+    const o1 = mk(shaft, 0x000000, 0.6, 1.14), o2 = mk(head, 0x000000, 0.6, 1.14); o1.renderOrder = o2.renderOrder = 19;
+    mk(shaft, 0xffd24a, 0.97, 1); mk(head, 0xffd24a, 0.97, 1);   // navMats[2], navMats[3]
+    mk(shaft, 0xffb030, 0.12, 1.35); mk(head, 0xffb030, 0.12, 1.35);   // هاله‌ی نورانی
+    navArrow.visible = false; scene.add(navArrow);
+  })();
+  const navAnchor = V3(0, 2.2, -30), navDummy = new THREE.Object3D(), navW = V3(0, 0, 0), navT = V3(0, 0, 0), navL = V3(0, 0, 0);
+  const navBox = $('nav'), navTxt = $('nav-t'), navDist = $('nav-d');
+  let navMsg = '';
+  function navTarget() { return gateIdx < gates.length ? gates[gateIdx].c : (TAIL.find(p => p.z < ac.z - 80) || TAIL[TAIL.length - 1]); }
+  function updateArrow(dt) {
+    const on = gatesOn && (mode === 'cruise' || mode === 'land') && curShot === SH.fp;
+    runwayBeam.visible = gatesOn && (mode === 'cruise' || mode === 'land');
+    navArrow.visible = on; navBox.hidden = !on;
+    if (!on) return;
+    plane.updateMatrixWorld(true);
+    navW.copy(navAnchor); plane.localToWorld(navW);
+    navT.copy(navTarget());
+    navDummy.position.copy(navW); navDummy.lookAt(navT); navArrow.position.copy(navW); navArrow.quaternion.copy(navDummy.quaternion);
+    // زاویه‌ی مقصد نسبت به دماغه
+    navL.copy(navT); plane.worldToLocal(navL);
+    const yaw = Math.atan2(navL.x, -navL.z) * R2D, hd = Math.hypot(navL.x, navL.z), pit = Math.atan2(navL.y - 0.4, hd) * R2D;
+    const aligned = Math.abs(yaw) < 10 && Math.abs(pit) < 6;
+    const col = aligned ? 0x6dff8e : (Math.abs(yaw) > 100 ? 0xff7a5e : 0xffd24a);
+    navMats[2].color.setHex(col); navMats[3].color.setHex(col);
+    const pulse = 0.55 * (1 + 0.06 * Math.sin(t * 5)); navArrow.scale.setScalar(pulse);
+    let msg;
+    if (Math.abs(yaw) > 110) msg = 'دور بزن! مقصد پشت سرت است';
+    else if (yaw > 10) msg = (Math.abs(yaw) > 45 ? 'تند ' : '') + 'به راست بچرخ  ➜';
+    else if (yaw < -10) msg = '⬅  ' + (Math.abs(yaw) > 45 ? 'تند ' : '') + 'به چپ بچرخ';
+    else if (pit > 6) msg = 'کمی بالا برو  ⬆';
+    else if (pit < -6) msg = 'کمی پایین بیا  ⬇';
+    else msg = 'مستقیم برو ✓';
+    if (msg !== navMsg) { navMsg = msg; navTxt.textContent = msg; }
+    navTxt.style.color = aligned ? '#6dff8e' : (Math.abs(yaw) > 110 ? '#ff7a5e' : '#ffd24a');
+    const d = Math.hypot(ac.x - navT.x, ac.y - navT.y, ac.z - navT.z);
+    navDist.textContent = (gateIdx < gates.length ? 'دروازه‌ی ' + fa(gateIdx + 1) : 'باند') + ' · ' + fa(d / 100).replace(/(.*)(.)$/, '$1٫$2') + ' کم';
   }
   function addTension(d) { if (!state.active) return; state.tension = clamp(state.tension + d, 0, 100); setMeters(); if (state.tension >= gameInfo.failTension && mode !== 'end') failGame('tension'); }
   function addTrust(d) { if (!state.active) return; state.trust = clamp(state.trust + d, 0, 100); setMeters(); }
@@ -1031,7 +1050,7 @@
     gates.forEach(g => { if (g.ring.visible) g.glow.scale.setScalar(1 + 0.03 * Math.sin(t * 4)); });
     updateCamera(dt);
     renderer.clear(); renderer.render(scene, camera); renderPIP();
-    updateLead(); drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
+    updateArrow(dt); drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
   }
 
   // ---------- شروع و تلاش دوباره ----------

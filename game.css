@@ -175,3 +175,10 @@ body.touch #pip { top: 150px; width: 150px; height: 100px; }
   font-family: "Noto Kufi Arabic", Tahoma, sans-serif; text-shadow: 0 1px 6px #000; transform: translate(-50%, -50%); }
 #rw i { font-style: normal; font-size: 1.7rem; display: block; line-height: 1; }
 #rw b { font-size: .75rem; font-weight: 500; }
+
+#nav { position: fixed; top: 136px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none;
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; text-shadow: 0 2px 8px #000, 0 0 3px #000; }
+#nav b { display: block; font-size: 1.25rem; font-weight: 500; }
+#nav small { display: block; font-size: .8rem; color: #fff; opacity: .85; margin-top: 2px; }
+body.touch #nav { top: 118px; }
+@media (max-width: 640px) { #nav { top: 168px; } #nav b { font-size: 1.05rem; } }
