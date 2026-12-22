@@ -182,3 +182,20 @@ body.touch #pip { top: 150px; width: 150px; height: 100px; }
 #nav small { display: block; font-size: .8rem; color: #fff; opacity: .85; margin-top: 2px; }
 body.touch #nav { top: 118px; }
 @media (max-width: 640px) { #nav { top: 168px; } #nav b { font-size: 1.05rem; } }
+
+/* نوار کنترل چرخ‌ها، فلپ و دوربین */
+#ctl { position: fixed; right: 12px; top: 46%; display: grid; gap: 8px; width: 118px; z-index: 4; }
+#ctl button { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: right; cursor: pointer;
+  font-family: "Noto Kufi Arabic", Tahoma, sans-serif; color: var(--ink); background: rgba(0,0,0,.7); border: 1px solid var(--line);
+  border-right: 4px solid var(--accent); border-radius: 10px; padding: 7px 10px; }
+#ctl button b { font-weight: 500; font-size: .9rem; }
+#ctl button small { grid-column: 1; font-size: .72rem; color: var(--accent); }
+#ctl kbd { grid-row: 1 / span 2; grid-column: 2; }
+#ctl button:hover { border-color: var(--accent); }
+#ctl button.need { border-color: #ff5a4a; border-right-color: #ff5a4a; animation: needPulse .8s infinite; background: rgba(120,20,14,.75); }
+#ctl button.need small { color: #fff; }
+@keyframes needPulse { 50% { box-shadow: 0 0 18px 4px rgba(255,90,74,.85); } }
+body.touch #ctl { display: none; }
+body.touch #right button.need { background: #c0392b; color: #fff; animation: needPulse .8s infinite; }
+@media (max-width: 760px) { #ctl { top: auto; bottom: 14px; right: 8px; width: 104px; } #ctl button { padding: 5px 8px; } }
+@media (prefers-reduced-motion: reduce) { #ctl button.need, body.touch #right button.need { animation: none; } }

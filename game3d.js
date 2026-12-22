@@ -743,6 +743,7 @@
     th.addEventListener('pointerup', () => { inp.thrSet = null; });
     document.querySelectorAll('#touch button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); actionKey(b.dataset.k); }));
     $('camBtn').addEventListener('click', () => actionKey('cam'));
+    document.querySelectorAll('#ctl button').forEach(b => b.addEventListener('click', () => { initAudio(); actionKey(b.dataset.k); }));
     window.__thrFill = v => { tf.style.height = v + '%'; };
   })();
 
@@ -864,7 +865,7 @@
   function beginFinal() {
     if (mode !== 'cruise') return;
     mode = 'land'; $('ils').hidden = false; for (const k in called) delete called[k];
-    showHint('به مسیر فرود رسیدی! چرخ‌ها (G)، فلپ (F)، سرعت حدود ۱۵۰ گره. لوزی‌ها را وسط نگه دار.', 10000);
+    showHint(isTouch ? 'مسیر فرود: دکمه‌ی «چرخ» را بزن تا چرخ‌ها پایین بیایند، «فلپ» را باز کن و سرعت را حدود ۱۵۰ گره نگه دار.' : 'مسیر فرود: کلید G (یا دکمه‌ی «چرخ‌ها» سمت راست) برای پایین‌آوردن چرخ‌ها، F برای فلپ؛ سرعت حدود ۱۵۰ گره.', 12000);
   }
   const called = {};
 
@@ -1008,7 +1009,7 @@
       if (ac.v > 205) { alarm = true; warn('سرعت زیاد است!', 900); }
     }
     if (mode === 'land') {
-      if (agl < 300 && ac.gearPos < 0.9 && ac.z < RWY.half + 3000) { alarm = true; warn('چرخ‌ها را پایین بیاور!', 900); }
+      if (agl < 300 && ac.gearPos < 0.9 && ac.z < RWY.half + 3000) { alarm = true; warn(isTouch ? 'چرخ‌ها را پایین بیاور! (دکمه‌ی «چرخ»)' : 'چرخ‌ها را پایین بیاور! (کلید G)', 900); }
       if (agl < 60 && ac.vs < -7) { alarm = true; warn('نرخ نزول زیاد!', 900); }
       const ft = agl * FT;
       if (ft < 520 && !called.a) { called.a = 1; warn('۵۰۰ فوت', 1400); }
@@ -1022,6 +1023,18 @@
     $('h-gate').textContent = fa(Math.min(gateIdx + 1, gates.length)) + '/' + fa(gates.length);
     $('h-gear').parentNode.classList.toggle('bad', mode === 'land' && agl < 300 && ac.gearPos < 0.9);
     if (window.__thrFill) window.__thrFill(ac.throttle);
+    const showCtl = mode === 'takeoff' || mode === 'cruise' || mode === 'land' || mode === 'roll';
+    $('ctl').hidden = !showCtl;
+    if (showCtl) {
+      const gtxt = ac.gearPos > 0.95 ? 'پایین ✓' : (ac.gearPos < 0.05 ? 'بالا' : 'در حال حرکت...');
+      $('c-gear').textContent = gtxt; $('c-flaps').textContent = fa(Math.round(ac.flaps));
+      const dRw = Math.hypot(ac.x, ac.z - RWY.touch), needGear = mode === 'land' && ac.gearT < 0.5 && (agl < 700 || dRw < 9000);
+      const needFlap = mode === 'land' && Math.round(ac.flaps) < 1 && dRw < 7000;
+      $('c-gear-b').classList.toggle('need', needGear); $('c-flaps-b').classList.toggle('need', needFlap);
+      const tg = document.querySelector('#right button[data-k=gear]'), tf = document.querySelector('#right button[data-k=flaps]');
+      if (tg) { tg.classList.toggle('need', needGear); tg.textContent = ac.gearT ? 'چرخ ▼' : 'چرخ ▲'; }
+      if (tf) { tf.classList.toggle('need', needFlap); tf.textContent = 'فلپ ' + fa(Math.round(ac.flaps)); }
+    }
     if (mode === 'land') {
       const dist = ac.z - RWY.touch, des = Math.max(0, dist) * Math.tan(RWY.glide * D2R), dev = ac.y - GEAR_OFF - des;
       $('ils-vd').style.top = (60 - clamp(dev / 60, -1, 1) * 54) + 'px';
