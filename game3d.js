@@ -69,18 +69,19 @@
   }
   function fbm(x, z, oct) { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, z * f); n += a; f *= 2; a *= 0.5; } return s / n; }
   const CEN = { x: -2800, z: 2600 };
+  const DEP = { x: 0, z: 33000 };            // فرودگاه مبدأ (محل برخاستن)؛ فرودگاه مقصد در مبدأ مختصات است
   function terrainH(x, z) {
-    const dA = Math.hypot(x, z), dC = Math.hypot(x - CEN.x, z - CEN.z);
+    const dA = Math.hypot(x, z), dD = Math.hypot(x - DEP.x, z - DEP.z), dF = Math.min(dA, dD), dC = Math.hypot(x - CEN.x, z - CEN.z);
     let h = 0;
-    const mt = smooth(15000, 28000, dC);
+    const mt = smooth(15000, 28000, dC) * smooth(4500, 10000, Math.abs(x));
     if (mt > 0) {
       const n = fbm(x / 9000 + 10, z / 9000 + 5, 5), r = 1 - Math.abs(fbm(x / 5200, z / 5200, 4) * 2 - 1);
       h += mt * (Math.pow(n, 1.7) * 3000 + r * r * 1000);
     }
-    const am = smooth(2800, 7000, dA);
+    const am = smooth(2800, 7000, dF);
     h += (fbm(x / 2600 + 3, z / 2600 + 7, 4) - 0.5) * 90 * am;
     const lake = fbm(x / 3600 + 20, z / 3600 - 9, 3);
-    const lakeMask = smooth(2400, 4200, Math.abs(x)) * smooth(2800, 7000, dA);
+    const lakeMask = smooth(2400, 4200, Math.abs(x)) * smooth(2800, 7000, dF);
     h -= smooth(0.40, 0.30, lake) * 75 * lakeMask;
     return h;
   }
@@ -162,14 +163,13 @@
 
   // ---------- درخت‌ها و شهرها ----------
   (function () {
-    const N = isTouch ? 4500 : 7000;
+    const N = isTouch ? 5500 : 9000;
     const trees = new THREE.InstancedMesh(new THREE.ConeGeometry(5, 18, 5), L(0x2c4426), N);
     const d = new THREE.Object3D(); let k = 0, tries = 0;
     while (k < N && tries < N * 8) {
       tries++;
-      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 16000;
-      const x = CEN.x + Math.cos(a) * r, z = CEN.z + Math.sin(a) * r;
-      if (Math.abs(x) < 160 && z > -1900 && z < 12500) continue;
+      const x = (Math.random() * 2 - 1) * 9500, z = -2500 + Math.random() * 38500;
+      if (Math.abs(x) < 170 && ((z > -1900 && z < 12500) || (z > DEP.z - 2000 && z < DEP.z + 2000))) continue;
       if (Math.hypot(x - 200, z) < 700 && Math.abs(z) < 2000) continue;
       if (fbm(x / 1400 + 50, z / 1400, 3) < 0.5) continue;
       const h = terrainH(x, z); if (h < 4 || h > 700) continue;
@@ -177,7 +177,7 @@
       d.position.set(x, h + 9 * s, z); d.scale.set(s, s, s); d.rotation.y = Math.random() * 3; d.updateMatrix(); trees.setMatrixAt(k++, d.matrix);
     }
     trees.count = k; scene.add(trees);
-    const TOWNS = [[-3200, 6800], [-6800, -1800], [2600, -4300], [-5200, 11800]];
+    const TOWNS = [[-3200, 6800], [-6800, -1800], [2600, -4300], [-5200, 11800], [-2600, 20500], [3200, 25800], [-3800, 16500]];
     const NB = TOWNS.length * 160, bl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), NB);
     let b = 0; const cc = new THREE.Color();
     for (const t of TOWNS) for (let i = 0; i < 160; i++) {
@@ -193,8 +193,8 @@
 
   // ---------- ابرها (اسپرایت نرم) ----------
   const ROUTE = [
-    { x: 0, y: 850, z: -4200 }, { x: -3400, y: 950, z: -6200 }, { x: -7000, y: 950, z: -2200 },
-    { x: -6800, y: 900, z: 4400 }, { x: -3400, y: 800, z: 10600 }, { x: 0, y: 650, z: 10400 }
+    { x: 0, y: 850, z: 29500 }, { x: 1000, y: 950, z: 26500 }, { x: 1500, y: 1000, z: 23500 }, { x: 800, y: 1000, z: 20500 },
+    { x: -300, y: 950, z: 17500 }, { x: -700, y: 850, z: 14500 }, { x: -200, y: 690, z: 11300 }
   ];
   (function () {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -214,7 +214,7 @@
         scene.add(s);
       }
     }
-    for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, d = Math.random() * 24000; cloud(CEN.x + Math.cos(a) * d, 1700 + Math.random() * 1600, CEN.z + Math.sin(a) * d, 1.2, 0xffe2c6); }
+    for (let i = 0; i < 52; i++) { cloud((Math.random() * 2 - 1) * 12000, 1700 + Math.random() * 1600, -3000 + Math.random() * 40000, 1.2, 0xffe2c6); }
     for (let i = 0; i < 22; i++) {
       const p = ROUTE[(Math.random() * ROUTE.length) | 0], a = Math.random() * 6.283, d = 1100 + Math.random() * 1900;
       cloud(p.x + Math.cos(a) * d, 450 + Math.random() * 900, p.z + Math.sin(a) * d, 0.7, 0xffd9bd);
@@ -224,6 +224,7 @@
   // ---------- فرودگاه ----------
   const papi = [], flashers = [];
   let beacon;
+  const airG = new THREE.Group(); scene.add(airG);
   (function () {
     // بافت باند
     const cw = 256, ch = 2048, c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
@@ -245,22 +246,34 @@
     x.save(); x.translate(cw / 2, rowOf(-1330)); x.rotate(Math.PI); x.fillText('18', 0, 0); x.restore();
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
     const rw = new THREE.Mesh(new THREE.PlaneGeometry(60, 3000), new THREE.MeshLambertMaterial({ map: tex, emissive: 0x2a2a2e }));
-    rw.rotation.x = -Math.PI / 2; rw.position.y = 0.06; scene.add(rw);
-    box(120, 0.2, 520, L(0x4a4b52), 150, 0.02, -150, scene);
+    rw.rotation.x = -Math.PI / 2; rw.position.y = 0.06; airG.add(rw);
+    box(120, 0.2, 520, L(0x4a4b52), 150, 0.02, -150, airG);
     // چراغ‌ها
     const lights = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), B(0xffe6a0), 2 * 61);
     const d = new THREE.Object3D(); let n = 0;
     for (let i = 0; i <= 60; i++) for (const s of [-1, 1]) { d.position.set(s * 31.5, 0.8, -RWY.half + i * 50); d.updateMatrix(); lights.setMatrixAt(n++, d.matrix); }
-    scene.add(lights);
-    for (let i = -6; i <= 6; i++) { box(2.0, 1.2, 2.0, B(0x40ff70), i * 5, 0.8, RWY.half + 2, scene); box(2.0, 1.2, 2.0, B(0xff3030), i * 5, 0.8, -RWY.half - 2, scene); }
-    for (let i = 0; i < 24; i++) { const m = box(4, 4, 4, B(0xffffff), 0, 2.4, RWY.half + 30 + i * 32, scene); flashers.push(m); box(16, 1.2, 1.2, B(0xffe6a0), 0, 1.2, RWY.half + 30 + i * 32, scene); }
+    airG.add(lights);
+    for (let i = -6; i <= 6; i++) { box(2.0, 1.2, 2.0, B(0x40ff70), i * 5, 0.8, RWY.half + 2, airG); box(2.0, 1.2, 2.0, B(0xff3030), i * 5, 0.8, -RWY.half - 2, airG); }
+    for (let i = 0; i < 24; i++) { const m = box(4, 4, 4, B(0xffffff), 0, 2.4, RWY.half + 30 + i * 32, airG); flashers.push(m); box(16, 1.2, 1.2, B(0xffe6a0), 0, 1.2, RWY.half + 30 + i * 32, airG); }
     for (let i = 0; i < 4; i++) papi.push(box(4, 2.2, 4, B(0xffffff), -44 - i * 11, 1.3, RWY.touch + 80, scene));
-    const tw = new THREE.Mesh(new THREE.CylinderGeometry(4, 5.2, 40, 12), L(0xb7b3aa)); tw.position.set(190, 20, 260); scene.add(tw);
-    box(15, 6, 15, B(0x9fd0e8), 190, 43, 260, scene); box(17, 1.2, 17, L(0x444444), 190, 46.5, 260, scene);
-    beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), B(0xff4030)); beacon.position.set(190, 48.5, 260); scene.add(beacon);
-    box(70, 16, 300, L(0x8a8c92), 240, 8, -150, scene); box(71, 1.6, 298, B(0xffd890), 240, 6, -150, scene);
-    for (let i = 0; i < 4; i++) box(36, 14, 50, L(0x7a7d84), 140, 7, -520 - i * 70, scene);
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(4, 5.2, 40, 12), L(0xb7b3aa)); tw.position.set(190, 20, 260); airG.add(tw);
+    box(15, 6, 15, B(0x9fd0e8), 190, 43, 260, airG); box(17, 1.2, 17, L(0x444444), 190, 46.5, 260, airG);
+    beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), B(0xff4030)); beacon.position.set(190, 48.5, 260); airG.add(beacon);
+    box(70, 16, 300, L(0x8a8c92), 240, 8, -150, airG); box(71, 1.6, 298, B(0xffd890), 240, 6, -150, airG);
+    for (let i = 0; i < 4; i++) box(36, 14, 50, L(0x7a7d84), 140, 7, -520 - i * 70, airG);
   })();
+  // فرودگاه مبدأ: کپی همان فرودگاه در ۳۳ کیلومتری جنوب (بدون چراغ‌های چشمک‌زن و PAPI)
+  (function () {
+    const dep = airG.clone(true); dep.position.set(DEP.x, 0, DEP.z); scene.add(dep);
+    const rm = [];
+    dep.children.forEach(ch => {
+      const p = ch.position;
+      if (Math.abs(p.x) < 1 && p.z > RWY.half + 25 && p.z < RWY.half + 900) rm.push(ch);              // چراغ‌های مسیر نزدیک‌شدن
+      if (p.x < -40 && p.x > -100 && Math.abs(p.z - (RWY.touch + 80)) < 2) rm.push(ch);               // PAPI
+    });
+    rm.forEach(ch => dep.remove(ch));
+  })();
+
   // ---------- هواپیما (بیرونی) ----------
   const plane = new THREE.Group(); scene.add(plane);
   const exterior = new THREE.Group(); plane.add(exterior);
@@ -433,7 +446,7 @@
   let t = 0, run = 0, speaking = false, talkActive = false, landKind = 'good', touch = null;
 
   function spawnTakeoff() {
-    ac.x = 0; ac.z = RWY.half - 150; ac.y = GEAR_OFF; ac.yaw = 0; ac.pitch = 0; ac.bank = 0; ac.v = 0; ac.throttle = 0;
+    ac.x = DEP.x; ac.z = DEP.z + RWY.half - 150; ac.y = GEAR_OFF; ac.yaw = 0; ac.pitch = 0; ac.bank = 0; ac.v = 0; ac.throttle = 0;
     ac.flaps = 0; ac.flapsPos = 0; ac.gearT = 1; ac.gearPos = 1; ac.vs = 0; ac.onGround = true; ac.stallSink = 0;
     touch = null; state.tension = gameInfo.startTension; state.trust = gameInfo.startTrust; state.active = false;
   }
@@ -477,7 +490,7 @@
     const bt = inp.bank * 35 * D2R, rate = (inp.bank ? 34 : 24) * D2R * dt;
     ac.bank += clamp(bt - ac.bank, -rate, rate);
     ac.yaw -= (G * Math.tan(ac.bank) / Math.max(ac.v, 30)) * dt;
-    const tb = 0.07 + (state.active ? state.tension / 100 * 0.8 : 0);
+    const tb = 0.04 + (state.active ? state.tension / 100 * 0.8 : 0);
     ac.bank += Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1) * tb * 6 * D2R * dt;
     ac.pitch += Math.sin(t * 3.1 + 2) * tb * 1.5 * D2R * dt;
     ac.x += -Math.sin(ac.yaw) * vh * dt; ac.z += -Math.cos(ac.yaw) * vh * dt;
@@ -497,7 +510,7 @@
     const pts = ROUTE.map(p => ({ c: V3(p.x, p.y, p.z), r: 130 }));
     for (const z of [8300, 6300, 4500, 2900]) pts.push({ c: V3(0, (z - RWY.touch) * Math.tan(RWY.glide * D2R) + 8, z), r: 60 });
     pts.forEach((g, i) => {
-      const prev = i === 0 ? V3(0, 0, RWY.half) : pts[i - 1].c;
+      const prev = i === 0 ? V3(DEP.x, 60, DEP.z + RWY.half - 100) : pts[i - 1].c;
       g.n = g.c.clone().sub(prev).normalize();
       if (i >= ROUTE.length) g.n.set(0, 0, -1);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(g.r, g.r > 80 ? 5.5 : 2.8, 10, 56), B(0xffd24a)); ring.material.fog = false;
@@ -559,51 +572,63 @@
   const runwayBeam = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 3000, 10, 1, true),
     new THREE.MeshBasicMaterial({ color: 0x9dffb0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   runwayBeam.position.set(0, 1400, RWY.touch + 200); runwayBeam.visible = false; scene.add(runwayBeam);
-  // ---------- فلش جهت: بیرون از کابین، جلوی شیشه، همیشه به سمت مقصد می‌چرخد ----------
-  const navArrow = new THREE.Group(), navMats = [];
+  // ---------- فلش جهت: چسبیده به دوربین (بدون لرزش)، همیشه به‌سمت مقصد می‌چرخد ----------
+  scene.add(camera);
+  const navArrow = new THREE.Group(), navInner = new THREE.Group(), navMats = [];
   (function () {
     const mk = (geo, color, op, sc) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthTest: false, depthWrite: false, fog: false, blending: op < 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending }));
-      m.renderOrder = 20; m.scale.setScalar(sc); navArrow.add(m); navMats.push(m.material); return m;
+      m.renderOrder = 20; m.scale.setScalar(sc); navInner.add(m); navMats.push(m.material); return m;
     };
     const shaft = new THREE.CylinderGeometry(0.62, 0.62, 4.2, 14); shaft.rotateX(Math.PI / 2); shaft.translate(0, 0, -1.4);
     const head = new THREE.ConeGeometry(1.75, 3.6, 18); head.rotateX(Math.PI / 2); head.translate(0, 0, 2.5);
     const o1 = mk(shaft, 0x000000, 0.6, 1.14), o2 = mk(head, 0x000000, 0.6, 1.14); o1.renderOrder = o2.renderOrder = 19;
-    mk(shaft, 0xffd24a, 0.97, 1); mk(head, 0xffd24a, 0.97, 1);   // navMats[2], navMats[3]
-    mk(shaft, 0xffb030, 0.12, 1.35); mk(head, 0xffb030, 0.12, 1.35);   // هاله‌ی نورانی
-    navArrow.visible = false; scene.add(navArrow);
+    mk(shaft, 0xffd24a, 0.97, 1); mk(head, 0xffd24a, 0.97, 1);          // navMats[2], navMats[3]
+    mk(shaft, 0xffb030, 0.12, 1.35); mk(head, 0xffb030, 0.12, 1.35);    // هاله‌ی نورانی
+    navInner.rotation.y = Math.PI; navArrow.add(navInner);   // نوکِ فلش به‌سمت -Z (جلو) تا حالت «مستقیم» پایدار باشد
+    navArrow.position.set(0, 1.9, -17); navArrow.scale.setScalar(0.55); navArrow.visible = false; camera.add(navArrow);
   })();
-  const navAnchor = V3(0, 2.2, -30), navDummy = new THREE.Object3D(), navW = V3(0, 0, 0), navT = V3(0, 0, 0), navL = V3(0, 0, 0);
+  const Z_AXIS = V3(0, 0, -1), navQs = new THREE.Quaternion(), qDes = new THREE.Quaternion(), qInv = new THREE.Quaternion(), navT = V3(0, 0, 0), navW = V3(0, 0, 0), navD = V3(0, 0, 0), navL = V3(0, 0, 0);
   const navBox = $('nav'), navTxt = $('nav-t'), navDist = $('nav-d');
-  let navMsg = '';
+  let navYaw = 0, navPit = 0, navState = '', navN = 0, navInit = false;
   function navTarget() { return gateIdx < gates.length ? gates[gateIdx].c : (TAIL.find(p => p.z < ac.z - 80) || TAIL[TAIL.length - 1]); }
+  const NAV_MSG = { ok: 'مستقیم برو ✓', back: 'دور بزن! مقصد پشت سرت است', R1: 'به راست بچرخ  ➜', R2: 'تند به راست بچرخ  ➜', L1: '⬅  به چپ بچرخ', L2: '⬅  تند به چپ بچرخ', U: 'کمی بالا برو  ⬆', D: 'کمی پایین بیا  ⬇' };
   function updateArrow(dt) {
     const on = gatesOn && (mode === 'cruise' || mode === 'land') && curShot === SH.fp;
     runwayBeam.visible = gatesOn && (mode === 'cruise' || mode === 'land');
     navArrow.visible = on; navBox.hidden = !on;
-    if (!on) return;
-    plane.updateMatrixWorld(true);
-    navW.copy(navAnchor); plane.localToWorld(navW);
+    if (!on) { navInit = false; return; }
+    plane.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     navT.copy(navTarget());
-    navDummy.position.copy(navW); navDummy.lookAt(navT); navArrow.position.copy(navW); navArrow.quaternion.copy(navDummy.quaternion);
-    // زاویه‌ی مقصد نسبت به دماغه
+    // جهتِ فلش در چارچوب دوربین، با هموارسازی
+    navW.copy(navArrow.position); camera.localToWorld(navW);
+    if (!navInit) navQs.copy(camera.quaternion); else navQs.slerp(camera.quaternion, 1 - Math.exp(-dt * 1.4));   // وضعیت هموارشده‌ی هواپیما (بدون نوسان تلاطم)
+    navD.copy(navT).sub(navW); qInv.copy(navQs).invert(); navD.applyQuaternion(qInv).normalize();
+    qDes.setFromUnitVectors(Z_AXIS, navD);
+    if (!navInit) { navArrow.quaternion.copy(qDes); navInit = true; } else navArrow.quaternion.slerp(qDes, 1 - Math.exp(-dt * 6));
+    // زاویه‌ی مقصد نسبت به دماغه (برای متن)، هموار و با هیسترزیس
     navL.copy(navT); plane.worldToLocal(navL);
-    const yaw = Math.atan2(navL.x, -navL.z) * R2D, hd = Math.hypot(navL.x, navL.z), pit = Math.atan2(navL.y - 0.4, hd) * R2D;
-    const aligned = Math.abs(yaw) < 10 && Math.abs(pit) < 6;
-    const col = aligned ? 0x6dff8e : (Math.abs(yaw) > 100 ? 0xff7a5e : 0xffd24a);
-    navMats[2].color.setHex(col); navMats[3].color.setHex(col);
-    const pulse = 0.55 * (1 + 0.06 * Math.sin(t * 5)); navArrow.scale.setScalar(pulse);
-    let msg;
-    if (Math.abs(yaw) > 110) msg = 'دور بزن! مقصد پشت سرت است';
-    else if (yaw > 10) msg = (Math.abs(yaw) > 45 ? 'تند ' : '') + 'به راست بچرخ  ➜';
-    else if (yaw < -10) msg = '⬅  ' + (Math.abs(yaw) > 45 ? 'تند ' : '') + 'به چپ بچرخ';
-    else if (pit > 6) msg = 'کمی بالا برو  ⬆';
-    else if (pit < -6) msg = 'کمی پایین بیا  ⬇';
-    else msg = 'مستقیم برو ✓';
-    if (msg !== navMsg) { navMsg = msg; navTxt.textContent = msg; }
-    navTxt.style.color = aligned ? '#6dff8e' : (Math.abs(yaw) > 110 ? '#ff7a5e' : '#ffd24a');
-    const d = Math.hypot(ac.x - navT.x, ac.y - navT.y, ac.z - navT.z);
-    navDist.textContent = (gateIdx < gates.length ? 'دروازه‌ی ' + fa(gateIdx + 1) : 'باند') + ' · ' + fa(d / 100).replace(/(.*)(.)$/, '$1٫$2') + ' کم';
+    const yaw = Math.atan2(navL.x, -navL.z) * R2D, pit = Math.atan2(navL.y - 0.4, Math.hypot(navL.x, navL.z)) * R2D, k = 1 - Math.exp(-dt * 3.5);
+    navYaw += (yaw - navYaw) * k; navPit += (pit - navPit) * k;
+    const ay = Math.abs(navYaw), ap = Math.abs(navPit);
+    let st = navState;
+    if (st === 'ok') { if (ay > 13 || ap > 9) st = ''; } else if (ay < 7 && ap < 5) st = 'ok';
+    if (st !== 'ok') {
+      if (ay > 110) st = 'back';
+      else if (ay > 9 && ay >= ap * 1.2) st = (navYaw > 0 ? 'R' : 'L') + (ay > 45 ? '2' : '1');
+      else st = navPit > 0 ? 'U' : 'D';
+    }
+    if (st !== navState) {
+      navState = st; navTxt.textContent = NAV_MSG[st];
+      const col = st === 'ok' ? 0x6dff8e : (st === 'back' ? 0xff7a5e : 0xffd24a);
+      navMats[2].color.setHex(col); navMats[3].color.setHex(col);
+      navTxt.style.color = st === 'ok' ? '#6dff8e' : (st === 'back' ? '#ff7a5e' : '#ffd24a');
+    }
+    navArrow.scale.setScalar(0.55 * (1 + 0.05 * Math.sin(t * 5)));
+    if ((navN++ % 10) === 0) {
+      const d = Math.hypot(ac.x - navT.x, ac.y - navT.y, ac.z - navT.z);
+      navDist.textContent = (gateIdx < gates.length ? 'دروازه‌ی ' + fa(gateIdx + 1) + ' از ' + fa(gates.length) : 'باند') + ' · ' + fa(d / 100).replace(/(.*)(.)$/, '$1٫$2') + ' کم';
+    }
   }
   function addTension(d) { if (!state.active) return; state.tension = clamp(state.tension + d, 0, 100); setMeters(); if (state.tension >= gameInfo.failTension && mode !== 'end') failGame('tension'); }
   function addTrust(d) { if (!state.active) return; state.trust = clamp(state.trust + d, 0, 100); setMeters(); }
@@ -827,10 +852,10 @@
     await waitFor(() => gateIdx >= 1); if (!alive()) return;
     await hijackEvent(tok); if (!alive()) return;
     for (let i = 0; i < scenes.length; i++) {
-      if (i > 0) { await waitFor(() => gateIdx >= i + 1); if (!alive()) return; }
+      if (i > 0) { await waitFor(() => gateIdx >= [1, 2, 3, 5][i]); if (!alive()) return; }
       await runScene(i, tok); if (!alive()) return;
     }
-    await waitFor(() => gateIdx >= 5); if (!alive()) return;
+    await waitFor(() => gateIdx >= ROUTE.length - 1); if (!alive()) return;
     landKind = state.trust >= gameInfo.winTrust ? 'good' : 'neutral';
     showPip('hijacker'); dialog.hidden = false; tipEl.hidden = true; choicesBox.innerHTML = ''; whoEl.textContent = 'ربایند'; talkActive = true;
     await typeLine(finale[landKind]); await sleep(1500); if (!alive()) return;
@@ -871,7 +896,7 @@
   function checkGround() {
     if (mode === 'intro' || mode === 'end') return;
     const off = lerp(BELLY_OFF, GEAR_OFF, ac.gearPos);
-    if (mode === 'takeoff' && ac.onGround && (Math.abs(ac.x) > RWY.w + 14 || ac.z < -RWY.half)) return failGame('toff');
+    if (mode === 'takeoff' && ac.onGround && (Math.abs(ac.x - DEP.x) > RWY.w + 14 || ac.z < DEP.z - RWY.half)) return failGame('toff');
     if (mode === 'roll') {
       ac.y = off; if (Math.abs(ac.x) > RWY.w + 10) return failGame('off');
       if (ac.z < -RWY.half - 10) return failGame('overshoot'); if (ac.v < 7) winGame(); return;
@@ -879,7 +904,8 @@
     if (ac.onGround || ac.y - off > ac.groundH || ac.vs > 0.2) return;
     const sink = -ac.vs, yawErr = Math.abs(wrapPI(ac.yaw)) * R2D, bank = Math.abs(ac.bank) * R2D;
     const onRwy = Math.abs(ac.x) <= RWY.w - 2 && ac.z <= RWY.half && ac.z >= -RWY.half;
-    if (mode === 'takeoff') { if (onRwy && sink < 5) { ac.onGround = true; ac.y = off; ac.vs = 0; return; } return failGame('ground'); }
+    const onDep = Math.abs(ac.x - DEP.x) <= RWY.w - 2 && ac.z <= DEP.z + RWY.half && ac.z >= DEP.z - RWY.half;
+    if (mode === 'takeoff') { if (onDep && sink < 5) { ac.onGround = true; ac.y = off; ac.vs = 0; return; } return failGame('ground'); }
     if (mode === 'land') {
       if (ac.z > RWY.half && Math.abs(ac.x) < 500) return failGame('short');
       if (!onRwy) return failGame('off');
@@ -958,7 +984,7 @@
     const fp = curShot === SH.fp && mode !== 'end' && gatesOn;
     if (fp && gateIdx < gates.length) project(gates[gateIdx].c, wpEl, wpD, ''); else wpEl.hidden = true;
     const dRw = Math.hypot(ac.x, ac.z - RWY.touch);
-    if (fp && (mode === 'cruise' || mode === 'land') && dRw > 1300) project(rwPoint, rwEl, rwD, 'باند ');
+    if (fp && (mode === 'cruise' || mode === 'land') && dRw > 1300) project(rwPoint, rwEl, rwD, 'فرودگاه مقصد ');
     else rwEl.hidden = true;
   }
   function updateFlare() {
@@ -1048,9 +1074,9 @@
     flashers.forEach((m, i) => { m.visible = (i === fi || i === (fi + 1) % flashers.length); });
     beacon.visible = (Math.floor(t * 1.2) % 2) === 0;
     gates.forEach(g => { if (g.ring.visible) g.glow.scale.setScalar(1 + 0.03 * Math.sin(t * 4)); });
-    updateCamera(dt);
+    updateCamera(dt); updateArrow(dt);
     renderer.clear(); renderer.render(scene, camera); renderPIP();
-    updateArrow(dt); drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
+    drawHUD2D(); updateWaypoint(); updateFlare(); updateHUD(dt); updateAudio();
   }
 
   // ---------- شروع و تلاش دوباره ----------
@@ -1070,12 +1096,12 @@
   requestAnimationFrame(loop);
 
   window.__game = {
-    ac, state, gates, inp,
+    ac, state, gates, inp, navArrow,
     get mode() { return mode; }, get gateIdx() { return gateIdx; }, get landKind() { return landKind; },
     cutTo: k => { const s = SH[k]; curShot = s; shotT = 0; }, SH,
     skipTo: gi => { gateIdx = gi; updateGateVisuals(); }, setMode: m => { mode = m; },
     jump: gi => {   // فقط برای آزمایش: قرار دادن هواپیما کمی قبل از دروازه‌ی gi
-      const g = gates[gi], prev = gi ? gates[gi - 1].c : V3(0, 120, RWY.half - 300);
+      const g = gates[gi], prev = gi ? gates[gi - 1].c : V3(DEP.x, 120, DEP.z + RWY.half - 300);
       const dir = g.c.clone().sub(prev).setY(0).normalize();
       ac.x = g.c.x - dir.x * 1300; ac.z = g.c.z - dir.z * 1300; ac.y = g.c.y; ac.yaw = Math.atan2(-dir.x, -dir.z); ac.pitch = 0; ac.bank = 0; ac.v = gi >= 5 ? 90 : 125;
       ac.onGround = false; ac.gearT = ac.gearPos = gi >= 5 ? 1 : 0; ac.flaps = ac.flapsPos = gi >= 5 ? 2 : 0; ac.throttle = gi >= 5 ? 40 : 62;
